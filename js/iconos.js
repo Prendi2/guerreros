@@ -14,17 +14,8 @@ window.ICO = (function () {
   };
   return function (n) { return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (D[n] || '') + '</svg>'; };
 })();
-window.EMBLEMA = (function () {
-  var n = 0;
-  return function (espadas) {
-    var i = 'em' + (++n);
-    var esp = '<g><path d="M118 8 L124 20 L124 132 L112 132 L112 20Z" fill="url(#' + i + 'a)" stroke="#0a0f1c" stroke-width="1.5"/><path d="M118 22V130" stroke="#6b7690" stroke-width="1.5"/><rect x="96" y="132" width="44" height="8" rx="3" fill="url(#' + i + 'o)"/><rect x="113" y="140" width="10" height="26" fill="#3a2414"/><circle cx="118" cy="171" r="7" fill="url(#' + i + 'o)"/></g>';
-    return '<svg viewBox="0 0 236 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="' + i + 'o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffeab0"/><stop offset=".5" stop-color="#e0ae45"/><stop offset="1" stop-color="#7f5a18"/></linearGradient><linearGradient id="' + i + 'a"><stop offset="0" stop-color="#f7faff"/><stop offset="1" stop-color="#8f9bb5"/></linearGradient><linearGradient id="' + i + 'b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3767b8"/><stop offset="1" stop-color="#0c1c40"/></linearGradient></defs>' +
-      (espadas ? '<g transform="translate(0 6) rotate(48 118 95) translate(-9 -9) scale(1.08)">' + esp + '</g><g transform="translate(0 6) rotate(-48 118 95) translate(-9 -9) scale(1.08)">' + esp + '</g>' : '') +
-      '<g'+(espadas?' transform="translate(26 24) scale(.78)"':'')+'><path d="M118 18 Q146 34 178 32 Q182 120 118 172 Q54 120 58 32 Q90 34 118 18Z" fill="url(#' + i + 'o)" stroke="#0a0f1c" stroke-width="2"/><path d="M118 29 Q144 43 168 42 Q169 114 118 159 Q67 114 68 42 Q92 43 118 29Z" fill="url(#' + i + 'b)"/>' +
-      '<path d="M118 48 Q142 72 136 94 Q133 110 118 112 Q103 110 100 94 Q98 82 108 74 Q109 84 115 86 Q110 66 118 48Z" fill="url(#' + i + 'o)"/><path d="M108 118 H128 L123 142 H113Z" fill="url(#' + i + 'o)"/></g></svg>';
-  };
-})();
+/* Logo de la app: completo (con el nombre) en la portada; solo el escudo en el menú y las ceremonias */
+window.EMBLEMA = function (completo) { return '<img src="img/logo-guerreros' + (completo ? '' : '-icono') + '.svg?v=202612284" alt="">'; };
 /* Fortaleza del mapa de campaña: conquistada (bandera de oro), abierta o en sombra */
 window.FORTALEZA = function (hecho, abierta, n) {
   var t = 'url(#fz' + (abierta ? 'a' : 'b') + ')', k = '#2a170a', tej = abierta ? 'var(--c)' : '#6d5c48', f = hecho ? '#f0bf48' : 'var(--c)';

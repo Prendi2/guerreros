@@ -60,8 +60,8 @@ textarea{resize:vertical}
 
 /* ---------- portada ---------- */
 .hero-title{text-align:center;padding:34px 10px 10px;position:relative}
-.emblema{width:min(290px,66vw);margin:0 auto 4px;filter:drop-shadow(0 0 34px rgba(255,190,105,.5))}
-.emblema svg,.cere-emb svg,.sello svg{width:100%;height:auto;display:block}
+.emblema{width:min(212px,50vw);margin:0 auto 4px;filter:drop-shadow(0 0 34px rgba(255,190,105,.5))}
+.emblema img,.cere-emb img,.sello img{width:100%;height:auto;display:block}
 .cere-emb{width:150px;margin:0 auto}
 .ico{width:1em;height:1em;display:block}
 .sobre{margin:.2em 0 0;color:var(--mut);letter-spacing:.42em;text-transform:uppercase;font-size:.78rem}

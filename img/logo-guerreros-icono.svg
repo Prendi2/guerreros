@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="135 2 410 410" role="img" aria-label="Guerreros del Pensamiento">
+<g stroke-linejoin="round">
+<path d="M340 48 L392 78 L480 68 L468 214 C462 292 412 342 340 382 C268 342 218 292 212 214 L200 68 L288 78 Z" fill="#e2a93b" stroke="#1c0f12" stroke-width="9"/>
+<path d="M340 70 L388 99 L458 91 L448 212 C443 278 401 320 340 357 C279 320 237 278 232 212 L222 91 L292 99 Z" fill="#96222a" stroke="#1c0f12" stroke-width="4"/>
+<path d="M340 70 L388 99 L458 91 L448 212 C443 278 401 320 340 357 Z" fill="#6e151c"/>
+</g>
+<polygon points="340,8 376,82 364,252 316,252 304,82" fill="#e9eff6" stroke="#1c0f12" stroke-width="8"/>
+<polygon points="340,8 376,82 364,252 340,252" fill="#98a6b8"/>
+<path d="M340 14 L312 83 L322 248" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polygon points="340,50 355,100 355,252 325,252 325,100" fill="#f5b82e" stroke="#1c0f12" stroke-width="4" stroke-linejoin="round"/>
+<rect x="340" y="102" width="13" height="148" fill="#cf8a12"/>
+<polygon points="340,50 355,100 350,94 345,101 340,94 335,101 330,94 325,100" fill="#eac08a"/>
+<polygon points="340,50 345,68 340,65 335,68" fill="#2b2b33"/>
+<g stroke-linejoin="round">
+<rect x="322" y="272" width="36" height="86" fill="#3b1a1d" stroke="#1c0f12" stroke-width="6"/>
+<path d="M325 302 L355 290 M325 324 L355 312 M325 346 L355 334" stroke="#e2a93b" stroke-width="5" fill="none"/>
+<path d="M300 246 L380 246 L412 234 L404 262 L376 274 L304 274 L276 262 L268 234 Z" fill="#b9c3d1" stroke="#1c0f12" stroke-width="6"/>
+<path d="M300 249 L380 249 L408 239 L405 250 L378 257 L302 257 L275 250 L272 239 Z" fill="#eef3f9"/>
+<path d="M278 261 L304 271 L376 271 L402 261 L404 263 L376 274 L304 274 L276 263 Z" fill="#6f7c8f"/>
+<path d="M284 250 L298 253 M382 253 L396 249" stroke="#ffffff" stroke-width="3" fill="none"/>
+<polygon points="340,245 355,261 340,278 325,261" fill="#35d0e0" stroke="#1c0f12" stroke-width="4"/>
+<polygon points="340,250 348,260 332,260" fill="#c9f7fb"/>
+<rect x="316" y="358" width="48" height="16" fill="#c9ced6" stroke="#1c0f12" stroke-width="5"/>
+<rect x="320" y="361" width="40" height="4" fill="#eef3f9"/>
+<path d="M320 374 H360 V386 Q360 404 340 404 Q320 404 320 386 Z" fill="#f07f86" stroke="#1c0f12" stroke-width="5"/>
+</g>
+</svg>

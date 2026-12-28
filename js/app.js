@@ -601,7 +601,7 @@
   function ceremoniaEscudo(r, despues) {
     SFX.gong(); setTimeout(SFX.levelUp, 700); FX.flash(); FX.petals(80);
     var o = overlay(h('div', { class: 'cere' }, [
-      h('div', { class: 'cere-emb', html: EMBLEMA(true) }), h('h1', {}, ['¡Nuevo escudo!']),
+      h('div', { class: 'cere-emb', html: EMBLEMA(false) }), h('h1', {}, ['¡Nuevo escudo!']),
       h('div', { class: 'cere-av', html: avatarHTML() }),
       h('div', { class: 'belt-chip big', style: 'background:' + r.color + ';color:' + (['#111111', '#7a4a21', '#2f6fd0'].indexOf(r.color) >= 0 ? '#fff' : '#111') }, ['Escudo ' + r.cinta.toLowerCase()]),
       h('h2', {}, [nomRango(r)]),
@@ -612,7 +612,7 @@
     SFX.gong(); setTimeout(SFX.fanfare, 600); FX.flash(); FX.petals(160);
     var nombre = Store.perfil().nombre;
     var o = overlay(h('div', { class: 'cere final' }, [
-      h('div', { class: 'cere-emb', html: EMBLEMA(true) }), h('h1', {}, [nomRango(RANGO_FINAL).toUpperCase()]),
+      h('div', { class: 'cere-emb', html: EMBLEMA(false) }), h('h1', {}, [nomRango(RANGO_FINAL).toUpperCase()]),
       h('div', { class: 'cere-av', html: avatarHTML({ aura: true }) }),
       h('p', { class: 'lead' }, [nombre + ' ha recorrido el camino de la pregunta, el mapa del ser humano y la vida buena.']),
       h('p', { class: 'muted' }, ['«Solo el que se asombra, pregunta; y solo el que pregunta, busca la verdad».']),
