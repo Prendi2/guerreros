@@ -30,7 +30,7 @@
     return e;
   }
   function save() { Store.guardar(); }
-  function limpiar() { app.innerHTML = ''; window.scrollTo(0, 0); document.body.classList.remove('en-quiz'); document.body.classList.remove('con-menu'); var sd = document.getElementById('side'); if (sd) sd.innerHTML = ''; }
+  function limpiar() { app.innerHTML = ''; window.scrollTo(0, 0); document.body.classList.remove('en-quiz'); document.body.classList.remove('con-menu'); document.body.classList.remove('en-mapa'); var sd = document.getElementById('side'); if (sd) sd.innerHTML = ''; }
   document.addEventListener('click', function () { SFX.unlock(); }, { once: true });
   (function brasas() { var c = document.getElementById('brasas'); if (!c) return; for (var i = 0; i < 22; i++) { var e = document.createElement('span'); e.style.cssText = 'left:' + ((Math.random() * 100) | 0) + '%;--d:' + (9 + Math.random() * 12).toFixed(1) + 's;--w:' + (-Math.random() * 18).toFixed(1) + 's;--s:' + (2 + Math.random() * 3).toFixed(1) + 'px;--x:' + ((Math.random() * 120 - 60) | 0) + 'px'; c.appendChild(e); } })();
 
@@ -47,7 +47,7 @@
 
   /* ---------- menú lateral y cabecera ---------- */
   var NAV = [
-    ['inicio', 'inicio', 'Inicio', function () { inicio(); }],
+    ['inicio', 'mapa', 'Mapa', function () { inicio(); }],
     ['estudio', 'estudio', 'Estudio', function () { estudio(); }],
     ['entrenar', 'entrenar', 'Entrenar', function () { entrenar(); }],
     ['juego', 'juego', 'Juego', function () { juego(); }],
@@ -94,7 +94,7 @@
     var r = rango();
     menu(titulo);
     return h('div', { class: 'topbar' }, [
-      volver ? h('button', { class: 'btn small ghost', onclick: volver }, ['← Volver']) : h('span'),
+      volver ? h('button', { class: 'btn small ghost', onclick: volver }, [volver === inicio ? '← Al mapa' : '← Volver']) : h('span'),
       h('div', { class: 'tb-center' }, [h('strong', {}, [titulo || ''])]),
       h('div', { class: 'tb-chip' }, [r.cinta + ' · Nv ' + nivelJugador(P.xp)])
     ]);
@@ -208,46 +208,96 @@
     ]));
   }
 
-  /* ---------- inicio ---------- */
+  /* ---------- inicio: mapa del reino ----------
+     Los modos son lugares del mapa y el avatar avanza por la ruta de los 20 niveles.
+     Coordenadas en % del mapa: [x, y]; hay un trazado ancho y otro para celular. */
+  var MAPA_ANCHO = {
+    ruta: [[6, 87], [17, 90], [28, 82], [34, 64], [45, 53], [57, 58], [67, 68], [76, 64], [80, 56], [82, 47.5]],
+    lugares: { estudio: [15, 62], entrenar: [40, 27], taller: [60, 27], juego: [84, 27], avatar: [90, 70], reporte: [51, 83] }
+  };
+  var MAPA_MOVIL = {
+    ruta: [[12, 95], [38, 97], [50, 88], [50, 74], [50, 60], [44, 50], [55, 45], [50, 39.5]],
+    lugares: { juego: [50, 27], estudio: [23, 46], entrenar: [77, 49], taller: [23, 64], avatar: [77, 67], reporte: [23, 82] }
+  };
+  function esMovil() { return window.innerWidth < 760; }
+  /* Reparte n puntos a igual distancia sobre una curva suave que pasa por los puntos dados */
+  function repartir(ps, n, ax, ay) {
+    var c = [];
+    for (var i = 0; i < ps.length - 1; i++) for (var t = 0; t < 1; t += .04) {
+      var p0 = ps[Math.max(0, i - 1)], p1 = ps[i], p2 = ps[i + 1], p3 = ps[Math.min(ps.length - 1, i + 2)];
+      c.push([0, 1].map(function (k) { return .5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t); }));
+    }
+    c.push(ps[ps.length - 1]);
+    var d = [0]; for (var j = 1; j < c.length; j++) d.push(d[j - 1] + Math.hypot((c[j][0] - c[j - 1][0]) * ax, (c[j][1] - c[j - 1][1]) * ay));
+    var res = [], q = 0;
+    for (var m = 0; m < n; m++) { var meta = d[d.length - 1] * m / (n - 1); while (q < d.length - 1 && d[q] < meta) q++; res.push({ x: c[q][0], y: c[q][1], q: q }); }
+    return { pts: res, curva: c };
+  }
+  function trazo(c) { return c.length < 2 ? '' : 'M' + c.map(function (p) { return p[0].toFixed(2) + ' ' + p[1].toFixed(2); }).join('L'); }
+  var anchoPintado = null;
+  window.addEventListener('resize', function () { if (document.body.classList.contains('en-mapa') && anchoPintado !== esMovil()) inicio(); });
   function inicio() {
-    limpiar();
-    app.appendChild(barra('Inicio'));
-    var r = rango(), sup = nivelesSuperados(P);
-    var total = GAME_ORDER.length;
-    var camino = h('div', { class: 'camino' });
-    RANGOS.concat([RANGO_FINAL]).forEach(function (x, ix) {
-      var lograda = (x === RANGO_FINAL) ? !!(P.final && P.final.done) : sup >= x.n;
-      camino.appendChild(h('span', { class: 'cam-it' + (lograda ? ' on' : '') + (x.cinta === r.cinta ? ' act' : ''), title: x.cinta }, [
-        h('i', { style: 'background:' + x.color }), h('em', {}, [x.cinta])
-      ]));
+    limpiar(); document.body.classList.add('en-mapa'); anchoPintado = esMovil();
+    var G0 = anchoPintado ? MAPA_MOVIL : MAPA_ANCHO, r = rango(), sup = nivelesSuperados(P), total = GAME_ORDER.length, fin = !!(P.final && P.final.done);
+    var actual = -1; for (var i = 0; i < total; i++) if (nivelAbierto(i) && !superado(GAME_ORDER[i].k)) { actual = i; break; }
+    var nombre = Store.perfil().nombre.split(' ')[0];
+    function corto(k) { return KATAS[k].titulo.replace(/^Desafío \d · /, ''); }
+    var reino = h('div', { class: 'reino' });
+
+    // ruta de niveles
+    var rt = repartir(G0.ruta, total, anchoPintado ? 3.75 : 16, 9), hasta = actual < 0 ? (sup >= total ? rt.curva.length : 0) : rt.pts[actual].q + 1;
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'ruta-svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = '<path d="' + trazo(rt.curva) + '"/><path class="ganado" d="' + trazo(rt.curva.slice(0, hasta)) + '"/>';
+    reino.appendChild(svg);
+    rt.pts.forEach(function (p, n) {
+      var e = GAME_ORDER[n], ab = nivelAbierto(n), hecho = superado(e.k);
+      reino.appendChild(h('button', { class: 'hito' + (hecho ? ' hecho' : '') + (n === actual ? ' actual' : '') + (ab ? '' : ' bloq'), style: 'left:' + p.x + '%;top:' + p.y + '%;--c:' + TERRITORIO[e.u.id][1], disabled: ab ? false : 'disabled', title: 'Nivel ' + (n + 1) + ': ' + corto(e.k) + (ab ? '' : ' (cerrado)'), 'aria-label': 'Nivel ' + (n + 1) + ': ' + corto(e.k), onclick: function () { SFX.click(); nivelIntro(n); } }, [String(n + 1)]));
     });
-    app.appendChild(h('div', { class: 'home-hero' }, [
-      h('div', { class: 'home-av', html: avatarHTML() }),
-      h('div', { class: 'home-info' }, [
-        h('h2', {}, [Store.perfil().nombre.split(' ')[0] + ', ' + r.nombre]),
-        h('div', { class: 'belt-chip', style: 'background:' + r.color + ';color:' + (r.color === '#111111' || r.color === '#7a4a21' || r.color === '#2f6fd0' ? '#fff' : '#111') }, ['Escudo ' + r.cinta.toLowerCase()]),
-        h('p', { class: 'muted' }, [sup + ' de ' + total + ' niveles superados · ' + P.xp + ' XP']),
-        h('div', { class: 'progress' }, [h('i', { style: 'width:' + (sup / total * 100) + '%' })]),
-        camino,
-        h('button', { class: 'btn ghost small', onclick: irAvatar }, ['Cambiar mi avatar'])
-      ])
-    ]));
-    var modos = h('div', { class: 'modos' });
-    function modo(icono, titulo, desc, fn, cls) {
-      modos.appendChild(h('button', { class: 'modo ' + (cls || ''), onclick: function () { SFX.click(); fn(); } }, [
-        h('span', { class: 'm-agua', html: ICO(icono) }), h('span', { class: 'm-ico', html: ICO(icono) }), h('span', { class: 'm-tit' }, [titulo]), h('span', { class: 'm-desc' }, [desc])
+
+    // lugares: los modos
+    function lugar(id, titulo, sitio, fn, cls) {
+      var c = G0.lugares[id];
+      reino.appendChild(h('button', { class: 'lugar ' + (cls || ''), style: 'left:' + c[0] + '%;top:' + c[1] + '%', onclick: function () { SFX.click(); fn(); } }, [
+        h('span', { class: 'lg-dib', html: LUGAR(id) }),
+        h('span', { class: 'lg-cartel' }, [h('b', {}, [titulo]), h('small', {}, [sitio])])
       ]));
     }
-    modo('estudio', 'Modo Estudio', 'Lee las ideas clave y repasa con tarjetas.', estudio);
-    modo('entrenar', 'Modo Entrenamiento', 'Práctica libre y repaso de lo que más te cuesta.', entrenar);
-    modo('juego', 'Modo Juego', 'Supera los niveles de las 3 unidades y llega a Guerrero del Pensamiento.', juego, 'principal');
-    modo('taller', 'Taller con nota', 'Solo en clase, con el código de tu profesor.', tallerMenu);
-    app.appendChild(modos);
-    app.appendChild(h('div', { class: 'row center' }, [
-      h('button', { class: 'btn ghost small', onclick: reporte }, ['Mi reporte y envío al profesor']),
-      h('button', { class: 'btn ghost small solo-movil', onclick: function (e) { e.currentTarget.textContent = SFX.toggle() ? 'Sonido: no' : 'Sonido: sí'; } }, [SFX.isMute() ? 'Sonido: no' : 'Sonido: sí']),
-      h('button', { class: 'btn ghost small solo-movil', onclick: function () { entrada(); } }, ['Salir'])
+    lugar('estudio', 'Estudio', 'La Biblioteca', estudio);
+    lugar('entrenar', 'Entrenamiento', 'Campo de práctica', entrenar);
+    lugar('taller', 'Taller con nota', 'La Torre del Maestro', tallerMenu);
+    lugar('juego', 'Juego', actual >= 0 ? 'Conquista el nivel ' + (actual + 1) : (fin ? 'Reino conquistado' : (sup >= total ? 'Prueba del Maestro' : 'La campaña')), juego, 'principal');
+    lugar('avatar', 'Mi avatar', 'La Armería', function () { irAvatar(); });
+    lugar('reporte', 'Mi reporte', 'El Mensajero', reporte);
+
+    // avatar en su nivel
+    if (actual >= 0) {
+      var pa = rt.pts[actual];
+      reino.appendChild(h('button', { class: 'ficha', style: 'left:' + pa.x + '%;top:' + pa.y + '%', title: 'Ir al nivel ' + (actual + 1), onclick: function () { SFX.click(); nivelIntro(actual); } }, [
+        h('span', { class: 'fi-cara', html: avatarHTML().replace('0 0 240 340', '62 6 116 116') }), h('span', { class: 'fi-txt' }, ['Nivel ' + (actual + 1)])
+      ]));
+    }
+
+    // cartela del guerrero
+    var escudos = h('div', { class: 'ct-escudos' });
+    RANGOS.concat([RANGO_FINAL]).forEach(function (x) {
+      var on = x === RANGO_FINAL ? fin : sup >= x.n;
+      escudos.appendChild(h('i', { class: (on ? 'on' : '') + (x.cinta === r.cinta ? ' act' : ''), style: 'background:' + x.color, title: 'Escudo ' + x.cinta.toLowerCase() + (on ? '' : ' (por ganar)') }));
+    });
+    reino.appendChild(h('div', { class: 'cartela' }, [
+      h('button', { class: 'ct-av', title: 'Cambiar mi avatar', onclick: function () { SFX.click(); irAvatar(); }, html: avatarHTML() }),
+      h('div', { class: 'ct-info' }, [
+        h('b', { class: 'ct-nom' }, [nombre]), h('span', { class: 'ct-rango' }, [r.nombre + ' · escudo ' + r.cinta.toLowerCase()]),
+        escudos,
+        h('div', { class: 'xpbar' }, [h('i', { style: 'width:' + (sup / total * 100) + '%' })]),
+        h('span', { class: 'ct-xp' }, [sup + ' de ' + total + ' niveles · ' + P.xp + ' XP'])
+      ])
     ]));
+    reino.appendChild(h('div', { class: 'reino-btns' }, [
+      h('button', { class: 'btn-m', onclick: function (e) { e.currentTarget.textContent = SFX.toggle() ? 'Sonido: no' : 'Sonido: sí'; } }, [SFX.isMute() ? 'Sonido: no' : 'Sonido: sí']),
+      h('button', { class: 'btn-m', onclick: function () { entrada(); } }, ['Salir'])
+    ]));
+    app.appendChild(reino);
   }
 
   /* ---------- Modo Estudio ---------- */
@@ -776,6 +826,6 @@
     panel.appendChild(msg); app.appendChild(panel);
   }
 
-  ["mapa", "campana"].forEach(function (n) { new Image().src = "img/" + n + ".webp"; });
+  ["mapa", "campana", "reino"].forEach(function (n) { new Image().src = "img/" + n + ".webp"; });
   entrada();
 })();
