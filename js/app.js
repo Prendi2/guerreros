@@ -348,21 +348,7 @@
   function juego() {
     limpiar();
     app.appendChild(barra('Modo Juego', inicio));
-    var idx = 0, actualMarcado = false;
-    UNIDADES.forEach(function (u) {
-      var panel = h('div', { class: 'panel unidad', style: 'border-color:' + u.color }, [h('h3', {}, [u.titulo]), h('p', { class: 'muted' }, [u.lema])]);
-      var ruta = h('div', { class: 'ruta' });
-      u.katas.forEach(function (kid) {
-        var i = idx++, ab = nivelAbierto(i), info = P.niv[kid], hecho = superado(kid), actual = ab && !hecho && !actualMarcado; if (actual) actualMarcado = true;
-        var nodo = h('button', { class: 'nodo' + (actual ? ' actual' : '') + (hecho ? ' hecho' : '') + (ab ? '' : ' bloq'), disabled: ab ? false : 'disabled', onclick: function () { SFX.click(); nivelIntro(i); } }, [
-          ab ? h('span', { class: 'n-num' }, [String(i + 1)]) : h('span', { class: 'n-num', html: ICO('candado') }),
-          h('span', { class: 'n-tit' }, [KATAS[kid].titulo.replace(/^Desafío \d · /, '')]),
-          h('span', { class: 'n-est' }, [hecho ? estrellas(info.stars) : (ab ? 'Por superar' : '')])
-        ]);
-        ruta.appendChild(nodo);
-      });
-      panel.appendChild(ruta); app.appendChild(panel);
-    });
+    app.appendChild(mapaCampana());
     var ab = jefeAbierto();
     app.appendChild(h('div', { class: 'panel jefe' + (ab ? '' : ' bloq') }, [
       h('h3', {}, ['Prueba del Maestro']),
@@ -370,6 +356,40 @@
       ab ? h('button', { class: 'btn big', onclick: function () { pruebaMaestro(); } }, [P.final && P.final.done ? 'Repetir la prueba' : 'Enfrentar al Maestro'])
          : h('p', { class: 'aviso' }, ['Supera los ' + GAME_ORDER.length + ' niveles para desbloquearla (' + nivelesSuperados(P) + '/' + GAME_ORDER.length + ').'])
     ]));
+  }
+  /* Mapa de campaña: un territorio por unidad y una fortaleza por nivel */
+  var TERRITORIO = { u1: ['Territorio I', '#c58a12'], u2: ['Territorio II', '#2c7a48'], u3: ['Territorio III', '#a32a20'] };
+  function mapaCampana() {
+    var cols = window.innerWidth < 620 ? 2 : window.innerWidth < 1000 ? 3 : 4, paso = cols === 2 ? 142 : 160, y = 0, pts = [], idx = 0, marcado = false;
+    var mapa = h('div', { class: 'campana' });
+    UNIDADES.forEach(function (u) {
+      mapa.appendChild(h('div', { class: 'territorio', style: 'top:' + (y + 26) + 'px;--c:' + TERRITORIO[u.id][1] }, [h('b', {}, [TERRITORIO[u.id][0]]), h('span', {}, [u.titulo.split('·')[1].trim()])]));
+      y += 112;
+      u.katas.forEach(function (kid, j) {
+        var fila = Math.floor(j / cols), c = j % cols; if (fila % 2) c = cols - 1 - c;
+        var enFila = Math.min(cols, u.katas.length - fila * cols), x = (c + .5) / cols * 100, dy = ((c % 2) ? 26 : 0) + ((fila + c) % 3) * 7;
+        pts.push({ kid: kid, u: u, x: x, y: y + fila * paso + 54 + dy });
+      });
+      y += Math.ceil(u.katas.length / cols) * paso + 34;
+    });
+    mapa.style.height = (y + 24) + 'px';
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'ruta-svg'); svg.setAttribute('viewBox', '0 0 100 ' + (y + 24)); svg.setAttribute('preserveAspectRatio', 'none');
+    var trazo = '';
+    for (var i = 1; i < pts.length; i++) {
+      var p = pts[i - 1], q = pts[i], ganado = superado(p.kid), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+      var d = Math.abs(p.x - q.x) < 2 ? 'M' + p.x + ' ' + p.y + ' C' + (p.x + (p.x > 50 ? 7 : -7)) + ' ' + my + ' ' + (q.x + (p.x > 50 ? 7 : -7)) + ' ' + my + ' ' + q.x + ' ' + q.y : 'M' + p.x + ' ' + p.y + ' C' + mx + ' ' + (p.y + 16) + ' ' + mx + ' ' + (q.y - 16) + ' ' + q.x + ' ' + q.y;
+      trazo += '<path d="' + d + '" class="' + (ganado ? 'ganado' : '') + '"/>';
+    }
+    svg.innerHTML = trazo; mapa.appendChild(svg);
+    pts.forEach(function (p, i) {
+      var ab = nivelAbierto(i), hecho = superado(p.kid), actual = ab && !hecho && !marcado; if (actual) marcado = true;
+      mapa.appendChild(h('button', { class: 'plaza' + (hecho ? ' hecho' : '') + (actual ? ' actual' : '') + (ab ? '' : ' bloq'), style: 'left:' + p.x + '%;top:' + p.y + 'px;--c:' + TERRITORIO[p.u.id][1], disabled: ab ? false : 'disabled', onclick: function () { SFX.click(); nivelIntro(i); } }, [
+        h('span', { class: 'pl-dib', html: FORTALEZA(hecho, ab, i) }),
+        h('span', { class: 'pl-tit' }, [h('b', {}, [(i + 1) + '']), KATAS[p.kid].titulo.replace(/^Desafío \d · /, '')]),
+        h('span', { class: 'pl-est' }, [hecho ? estrellas(P.niv[p.kid].stars) : (actual ? 'Tu próxima batalla' : '')])
+      ]));
+    });
+    return mapa;
   }
   function nivelIntro(i) {
     limpiar();
@@ -756,5 +776,6 @@
     panel.appendChild(msg); app.appendChild(panel);
   }
 
+  ["mapa", "campana"].forEach(function (n) { new Image().src = "img/" + n + ".webp"; });
   entrada();
 })();

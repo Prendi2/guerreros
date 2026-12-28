@@ -24,3 +24,11 @@ window.EMBLEMA = (function () {
       '<path d="M118 48 Q142 72 136 94 Q133 110 118 112 Q103 110 100 94 Q98 82 108 74 Q109 84 115 86 Q110 66 118 48Z" fill="url(#' + i + 'o)"/><path d="M108 118 H128 L123 142 H113Z" fill="url(#' + i + 'o)"/></g></svg>';
   };
 })();
+/* Fortaleza del mapa de campaña: conquistada (bandera de oro), abierta o en sombra */
+window.FORTALEZA = function (hecho, abierta, n) {
+  var t = 'url(#fz' + (abierta ? 'a' : 'b') + ')', k = '#2a170a', tej = abierta ? 'var(--c)' : '#6d5c48', f = hecho ? '#f0bf48' : 'var(--c)';
+  function torre(x, w, y, techo) { var a = w / 5; return '<path d="M' + x + ' 74V' + y + 'h' + a + 'v-5h' + a + 'v5h' + a + 'v-5h' + a + 'v5h' + a + 'V74z" fill="' + t + '" stroke="' + k + '" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 0)"/>' + (techo ? '<path d="M' + (x - 3) + ' ' + (y - 3) + 'l' + (w / 2 + 3) + ' -' + (w * 1.2) + ' ' + (w / 2 + 3) + ' ' + (w * 1.2) + 'z" fill="' + tej + '" stroke="' + k + '" stroke-width="1.6" stroke-linejoin="round"/>' : '') + '<rect x="' + (x + w / 2 - 1.5) + '" y="' + (y + 9) + '" width="3" height="7" fill="' + k + '"/>'; }
+  return '<svg viewBox="0 0 104 84" aria-hidden="true"><defs><linearGradient id="fza"><stop offset="0" stop-color="#fbeecb"/><stop offset=".5" stop-color="#d9bd8d"/><stop offset="1" stop-color="#83603a"/></linearGradient><linearGradient id="fzb"><stop offset="0" stop-color="#bfa988"/><stop offset="1" stop-color="#6f5a41"/></linearGradient></defs><ellipse cx="55" cy="75" rx="48" ry="8" fill="rgba(40,22,8,.42)"/>' +
+    '<path d="M16 74V54h72v20z" fill="' + t + '" stroke="' + k + '" stroke-width="1.6"/>' + torre(12, 18, 44, n % 2 === 0) + torre(74, 18, 44, n % 2 === 0) + torre(38, 28, 34, n % 3 !== 1) +
+    '<path d="M45 74V63a7 7 0 0 1 14 0v11z" fill="' + k + '"/>' + (abierta ? '<path d="M52 ' + (n % 3 !== 1 ? 0 : 30) + 'V' + (n % 3 !== 1 ? -14 : 4) + '" stroke="' + k + '" stroke-width="2"/><path d="M52 ' + (n % 3 !== 1 ? -14 : 4) + 'q9 -4 20 1l-5 5 5 6q-11 -4 -20 0z" fill="' + f + '" stroke="' + k + '" stroke-width="1.4"/>' : '') + '</svg>';
+};
