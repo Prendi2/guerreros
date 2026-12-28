@@ -43,3 +43,7 @@ Con eso: los alumnos entran con su cuenta del colegio, el progreso se guarda en 
 - Contenido de U2 (irascible, inteligencia, voluntad, libertad, orden) y U3 (6 niveles): redactado desde las fichas de planificación y el texto «Mirada Aristotélica Tomista»; conviene que lo leas.
 - El Taller 2 cubre solo lo visto hasta la clase 5 de U2 (cuerpo y alma, mapa, sentidos, concupiscible).
 - `CONFIG.DESBLOQUEO` permite cerrar U2 o U3 mientras no se vean en clase.
+
+## Al publicar cambios
+
+Cambiar el número `?v=` de los archivos en `index.html` y `profesor.html` (por ejemplo, la fecha). Así los navegadores cargan la versión nueva y no la guardada.
