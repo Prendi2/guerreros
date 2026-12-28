@@ -6,7 +6,7 @@ window.Store = (function () {
   function wr(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function vacio() {
     return { v: 2, xp: 0, niv: {}, items: {}, final: null,
-      avatar: { piel: 0, tunica: 0, pelo: 0, acc: 'ninguno', espada: false, largo: false },
+      avatar: { piel: 0, tunica: 0, pelo: 0, acc: 'ninguno', espada: false, largo: false, mujer: false, peinado: 'trenza' },
       talleres: {}, practica: { preguntas: 0, aciertos: 0, mejorRacha: 0 }, reporteId: null, upd: 0 };
   }
   var S = {

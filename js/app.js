@@ -29,13 +29,19 @@
     (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return e;
   }
+  var enTaller = false;               // en el taller con nota la música calla
   function save() { Store.guardar(); }
-  function limpiar() { app.innerHTML = ''; window.scrollTo(0, 0); document.body.classList.remove('en-quiz'); document.body.classList.remove('con-menu'); document.body.classList.remove('en-mapa'); var sd = document.getElementById('side'); if (sd) sd.innerHTML = ''; }
+  function limpiar() { if (!enTaller) Musica.callar(false); app.innerHTML = ''; window.scrollTo(0, 0); document.body.classList.remove('en-quiz'); document.body.classList.remove('con-menu'); document.body.classList.remove('en-mapa'); var sd = document.getElementById('side'); if (sd) sd.innerHTML = ''; }
   document.addEventListener('click', function () { SFX.unlock(); }, { once: true });
   (function brasas() { var c = document.getElementById('brasas'); if (!c) return; for (var i = 0; i < 22; i++) { var e = document.createElement('span'); e.style.cssText = 'left:' + ((Math.random() * 100) | 0) + '%;--d:' + (9 + Math.random() * 12).toFixed(1) + 's;--w:' + (-Math.random() * 18).toFixed(1) + 's;--s:' + (2 + Math.random() * 3).toFixed(1) + 'px;--x:' + ((Math.random() * 120 - 60) | 0) + 'px'; c.appendChild(e); } })();
 
   /* ---------- rango, XP, avatar ---------- */
   function rango() { return rangoDe(P); }
+  /* Textos según el personaje elegido (guerrero o guerrera) */
+  var EN_FEM = { 'Buscador': 'Buscadora', 'Explorador': 'Exploradora', 'Cartógrafo': 'Cartógrafa', 'Pensador': 'Pensadora', 'Discípulo del Maestro': 'Discípula del Maestro', 'Guerrero del Pensamiento': 'Guerrera del Pensamiento' };
+  function ella() { return !!(P && P.avatar && P.avatar.mujer); }
+  function nomRango(r) { return (ella() && EN_FEM[r.nombre]) || r.nombre; }
+  function guerrero() { return ella() ? 'guerrera' : 'guerrero'; }
   function accDesbloqueado(a) { return P.xp >= a.xp; }
   function avatarHTML(opts) {
     var r = rango(), fin = P.final && P.final.done;
@@ -71,7 +77,7 @@
       h('div', { class: 'side-av', html: avatarHTML() }),
       h('div', { class: 'side-quien' }, [
         h('span', { class: 'who-name' }, [perf ? perf.nombre.split(' ')[0] : '']),
-        h('span', { class: 'who-rank' }, [r.nombre]),
+        h('span', { class: 'who-rank' }, [nomRango(r)]),
         h('div', { class: 'belt-mini', style: 'background:' + r.color }, []),
         h('div', { class: 'xpbar' }, [h('i', { style: 'width:' + (xpNivel / 150 * 100) + '%' })]),
         h('span', { class: 'who-xp' }, ['Nivel ' + nivelJugador(P.xp) + ' · ' + P.xp + ' XP'])
@@ -85,7 +91,8 @@
     });
     side.appendChild(nav);
     side.appendChild(h('div', { class: 'side-foot' }, [
-      h('button', { class: 'nav-mini', title: 'Sonido', onclick: function (e) { var m = SFX.toggle(); e.currentTarget.textContent = m ? 'Sonido: no' : 'Sonido: sí'; } }, [SFX.isMute() ? 'Sonido: no' : 'Sonido: sí']),
+      h('button', { class: 'nav-mini', onclick: function () { SFX.click(); panelMusica(); } }, ['♪ Música']),
+      h('button', { class: 'nav-mini', title: 'Efectos de sonido', onclick: function (e) { var m = SFX.toggle(); e.currentTarget.textContent = m ? 'Efectos: no' : 'Efectos: sí'; } }, [SFX.isMute() ? 'Efectos: no' : 'Efectos: sí']),
       h('button', { class: 'nav-mini', onclick: function () { entrada(); } }, ['Salir'])
     ]));
     document.body.classList.add('con-menu');
@@ -177,12 +184,12 @@
     limpiar();
     var cc = campoCurso(), err = h('p', { class: 'error' });
     app.appendChild(h('div', { class: 'panel' }, [
-      h('h2', {}, ['¡Bienvenido, ' + Store.perfil().nombre.split(' ')[0] + '!']),
+      h('h2', {}, ['¡Hola, ' + Store.perfil().nombre.split(' ')[0] + '!']),
       cc.el, err,
       h('button', { class: 'btn', onclick: function () {
         var v = cc.valor(); if (v.error) { err.textContent = v.error; return; }
-        Store.actualizarPerfil(Store.id(), { curso: v.curso, cursoInfo: v.info }); inicio();
-      } }, ['Entrar'])
+        Store.actualizarPerfil(Store.id(), { curso: v.curso, cursoInfo: v.info }); irAvatar(true);
+      } }, ['Continuar'])
     ]));
   }
 
@@ -192,7 +199,7 @@
     var cc = campoCurso();
     var err = h('p', { class: 'error' });
     app.appendChild(h('div', { class: 'panel' }, [
-      h('h2', {}, ['Nuevo guerrero']),
+      h('h2', {}, ['Nuevo perfil']),
       h('label', {}, ['Nombre ', nombre]), cc.el, err,
       h('div', { class: 'row' }, [
         h('button', { class: 'btn ghost', onclick: entrada }, ['Volver']),
@@ -203,7 +210,7 @@
           var id = 'l_' + Date.now().toString(36);
           Store.crear({ id: id, nombre: nombre.value.trim(), curso: v.curso, cursoInfo: v.info, creado: Date.now() });
           Store.entrar(id, false); P = Store.prog(); Store.guardar(); irAvatar(true);
-        } }, ['Crear mi guerrero'])
+        } }, ['Crear mi avatar'])
       ])
     ]));
   }
@@ -287,14 +294,15 @@
     reino.appendChild(h('div', { class: 'cartela' }, [
       h('button', { class: 'ct-av', title: 'Cambiar mi avatar', onclick: function () { SFX.click(); irAvatar(); }, html: avatarHTML() }),
       h('div', { class: 'ct-info' }, [
-        h('b', { class: 'ct-nom' }, [nombre]), h('span', { class: 'ct-rango' }, [r.nombre + ' · escudo ' + r.cinta.toLowerCase()]),
+        h('b', { class: 'ct-nom' }, [nombre]), h('span', { class: 'ct-rango' }, [nomRango(r) + ' · escudo ' + r.cinta.toLowerCase()]),
         escudos,
         h('div', { class: 'xpbar' }, [h('i', { style: 'width:' + (sup / total * 100) + '%' })]),
         h('span', { class: 'ct-xp' }, [sup + ' de ' + total + ' niveles · ' + P.xp + ' XP'])
       ])
     ]));
     reino.appendChild(h('div', { class: 'reino-btns' }, [
-      h('button', { class: 'btn-m', onclick: function (e) { e.currentTarget.textContent = SFX.toggle() ? 'Sonido: no' : 'Sonido: sí'; } }, [SFX.isMute() ? 'Sonido: no' : 'Sonido: sí']),
+      h('button', { class: 'btn-m musica' + (Musica.actual() ? ' on' : ''), onclick: function () { SFX.click(); panelMusica(); } }, ['♪ ' + (Musica.actual() ? 'Música' : 'Elige tu música')]),
+      h('button', { class: 'btn-m', onclick: function (e) { e.currentTarget.textContent = SFX.toggle() ? 'Efectos: no' : 'Efectos: sí'; } }, [SFX.isMute() ? 'Efectos: no' : 'Efectos: sí']),
       h('button', { class: 'btn-m', onclick: function () { entrada(); } }, ['Salir'])
     ]));
     app.appendChild(reino);
@@ -402,7 +410,7 @@
     var ab = jefeAbierto();
     app.appendChild(h('div', { class: 'panel jefe' + (ab ? '' : ' bloq') }, [
       h('h3', {}, ['Prueba del Maestro']),
-      h('p', { class: 'muted' }, ['18 preguntas de las 3 unidades. Necesitas 80% para recibir el escudo negro y el título de Guerrero del Pensamiento.']),
+      h('p', { class: 'muted' }, ['18 preguntas de las 3 unidades. Necesitas 80% para recibir el escudo negro y el título de ' + nomRango(RANGO_FINAL) + '.']),
       ab ? h('button', { class: 'btn big', onclick: function () { pruebaMaestro(); } }, [P.final && P.final.done ? 'Repetir la prueba' : 'Enfrentar al Maestro'])
          : h('p', { class: 'aviso' }, ['Supera los ' + GAME_ORDER.length + ' niveles para desbloquearla (' + nivelesSuperados(P) + '/' + GAME_ORDER.length + ').'])
     ]));
@@ -542,7 +550,7 @@
       function mostrar() {
         limpiar();
         var card = h('div', { class: 'panel hero-res' }, [
-          h('h1', {}, [cfg.modo === 'nivel' || cfg.modo === 'jefe' ? (pasa ? '¡Nivel superado!' : 'Aún no, guerrero') : 'Ronda terminada']),
+          h('h1', {}, [cfg.modo === 'nivel' || cfg.modo === 'jefe' ? (pasa ? '¡Nivel superado!' : 'Aún no, ' + guerrero()) : 'Ronda terminada']),
           h('div', { class: 'big-pct' }, [pct + '%']),
           (cfg.modo === 'nivel' || cfg.modo === 'jefe') ? h('div', { class: 'stars' }, [pasa ? estrellas(cfg.modo === 'jefe' ? 3 : stars) : '☆☆☆']) : null,
           h('p', {}, [est.ok + ' de ' + Q.length + ' correctas · mejor racha ' + est.mejor + ' · +' + (est.xp + extra) + ' XP']),
@@ -565,13 +573,38 @@
   function toast(t) { var d = h('div', { class: 'toast' }, [t]); document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2800); }
 
   function overlay(cont) { var o = h('div', { class: 'overlay' }, [cont]); document.body.appendChild(o); return o; }
+  /* ---------- música ---------- */
+  function panelMusica() {
+    var o, msg = h('p', { class: 'muted small', 'aria-live': 'polite' }), lista = h('div', { class: 'pistas', role: 'group', 'aria-label': 'Pistas' });
+    function tecla(e) { if (e.key === 'Escape') cerrar(); }
+    function cerrar() { document.removeEventListener('keydown', tecla); o.remove(); var b = document.querySelector('.btn-m.musica'); if (b) { b.classList.toggle('on', !!Musica.actual()); b.textContent = '♪ ' + (Musica.actual() ? 'Música' : 'Elige tu música'); b.focus(); } }
+    function pinta() {
+      lista.innerHTML = '';
+      Musica.LISTA.concat([{ id: null, n: 'Sin música', d: 'Silencio total, para concentrarse.' }]).forEach(function (p) {
+        var on = Musica.actual() === p.id;
+        lista.appendChild(h('button', { class: 'pista' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () {
+          msg.textContent = p.id ? 'Cargando la música…' : ''; var q = Musica.elegir(p.id); pinta();
+          q.then(function () { if (Musica.actual() === p.id) msg.textContent = p.id ? 'Suena: ' + p.n : 'Música apagada.'; }).catch(function () { msg.textContent = 'No se pudo tocar la música en este navegador.'; });
+        } }, [h('i', { 'aria-hidden': 'true' }, [p.id ? (on ? '♫' : '▶') : '✕']), h('span', {}, [h('b', {}, [p.n]), h('small', {}, [p.d])])]));
+      });
+    }
+    var vol = h('input', { type: 'range', min: 0, max: 100, value: Math.round(Musica.vol() * 100), 'aria-label': 'Volumen de la música', oninput: function () { Musica.volumen(vol.value / 100); } });
+    pinta();
+    o = overlay(h('div', { class: 'panel musica-panel', role: 'dialog', 'aria-label': 'Música' }, [
+      h('h2', {}, ['Elige tu música']), lista, h('label', { class: 'vol' }, ['Volumen', vol]), msg,
+      h('p', { class: 'muted small' }, ['En los talleres con nota la música se apaga sola.']),
+      h('button', { class: 'btn', onclick: cerrar }, ['Listo'])
+    ]));
+    o.addEventListener('click', function (e) { if (e.target === o) cerrar(); }); document.addEventListener('keydown', tecla);
+    var f = lista.querySelector('.on'); if (f) f.focus();
+  }
   function ceremoniaEscudo(r, despues) {
     SFX.gong(); setTimeout(SFX.levelUp, 700); FX.flash(); FX.petals(80);
     var o = overlay(h('div', { class: 'cere' }, [
       h('div', { class: 'cere-emb', html: EMBLEMA(true) }), h('h1', {}, ['¡Nuevo escudo!']),
       h('div', { class: 'cere-av', html: avatarHTML() }),
       h('div', { class: 'belt-chip big', style: 'background:' + r.color + ';color:' + (['#111111', '#7a4a21', '#2f6fd0'].indexOf(r.color) >= 0 ? '#fff' : '#111') }, ['Escudo ' + r.cinta.toLowerCase()]),
-      h('h2', {}, [r.nombre]),
+      h('h2', {}, [nomRango(r)]),
       h('button', { class: 'btn', onclick: function () { o.remove(); despues(); } }, ['Continuar'])
     ]));
   }
@@ -579,7 +612,7 @@
     SFX.gong(); setTimeout(SFX.fanfare, 600); FX.flash(); FX.petals(160);
     var nombre = Store.perfil().nombre;
     var o = overlay(h('div', { class: 'cere final' }, [
-      h('div', { class: 'cere-emb', html: EMBLEMA(true) }), h('h1', {}, ['GUERRERO DEL PENSAMIENTO']),
+      h('div', { class: 'cere-emb', html: EMBLEMA(true) }), h('h1', {}, [nomRango(RANGO_FINAL).toUpperCase()]),
       h('div', { class: 'cere-av', html: avatarHTML({ aura: true }) }),
       h('p', { class: 'lead' }, [nombre + ' ha recorrido el camino de la pregunta, el mapa del ser humano y la vida buena.']),
       h('p', { class: 'muted' }, ['«Solo el que se asombra, pregunta; y solo el que pregunta, busca la verdad».']),
@@ -600,10 +633,16 @@
     var panel = h('div', { class: 'panel av-edit' });
     function fila(titulo, nodos) { panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, [titulo]), h('div', { class: 'swatches' }, nodos)])); }
     function sw(color, activo, fn, title) { var b = h('button', { class: 'sw' + (activo ? ' on' : ''), style: 'background:' + color, title: title || '', onclick: function () { fn(); SFX.click(); irAvatar(primeraVez); } }); return b; }
+    function opcion(txt, activo, fn) { return h('button', { class: 'chip' + (activo ? ' on' : ''), 'aria-pressed': activo ? 'true' : 'false', onclick: function () { fn(); save(); SFX.click(); irAvatar(primeraVez); } }, [txt]); }
+    panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, ['Personaje']), h('div', { class: 'chips' }, [
+      opcion('Guerrero', !ella(), function () { P.avatar.mujer = false; }), opcion('Guerrera', ella(), function () { P.avatar.mujer = true; })
+    ])]));
     fila('Piel', AVATAR.PIEL.map(function (c, i) { return sw(c, P.avatar.piel === i, function () { P.avatar.piel = i; save(); }); }));
     fila('Túnica', AVATAR.TUNICA.map(function (k, i) { return sw(k.c, P.avatar.tunica === i, function () { P.avatar.tunica = i; save(); }, k.n); }));
     fila('Cabello', AVATAR.PELO.map(function (k, i) { return sw(k.c, P.avatar.pelo === i, function () { P.avatar.pelo = i; save(); }, k.n); }));
-    panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, ['Peinado']), h('div', { class: 'chips' }, [['Corto', false], ['Largo', true]].map(function (q) { return h('button', { class: 'chip' + (!!P.avatar.largo === q[1] ? ' on' : ''), onclick: function () { P.avatar.largo = q[1]; save(); SFX.click(); irAvatar(primeraVez); } }, [q[0]]); }))]));
+    panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, ['Peinado']), h('div', { class: 'chips' }, ella()
+      ? AVATAR.PEINADOS_ELLA.map(function (q) { return opcion(q.n, (P.avatar.peinado || 'trenza') === q.id, function () { P.avatar.peinado = q.id; }); })
+      : [['Corto', false], ['Largo', true]].map(function (q) { return opcion(q[0], !!P.avatar.largo === q[1], function () { P.avatar.largo = q[1]; }); }))]));
     var accs = AVATAR.ACCS.map(function (a) {
       var lib = accDesbloqueado(a);
       return h('button', { class: 'chip' + (P.avatar.acc === a.id ? ' on' : ''), disabled: lib ? false : 'disabled', onclick: function () { P.avatar.acc = a.id; save(); SFX.click(); irAvatar(primeraVez); } }, ['' + a.n + (lib ? '' : ' (' + a.xp + ' XP)')]);
@@ -670,7 +709,7 @@
     return { pts: s, max: m };
   }
   function tallerRender(id) {
-    limpiar();
+    enTaller = true; limpiar(); enTaller = false; Musica.callar(true);
     var t = TALLERES[id], ts = P.talleres[id];
     if (ts.cur >= t.katas.length) return tallerFin(id);
     app.appendChild(barra(t.titulo, tallerMenu));

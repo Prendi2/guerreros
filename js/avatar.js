@@ -4,6 +4,8 @@ window.AVATAR = (function () {
   var PIEL = ['#f0c8a4', '#dca97c', '#bd8255', '#87563a', '#583826'];
   var TUNICA = [{ n: 'Azul real', c: '#234c94' }, { n: 'Carmesí', c: '#8f1d2c' }, { n: 'Verde bosque', c: '#1d5f43' }, { n: 'Púrpura', c: '#53277a' }, { n: 'Gris acero', c: '#4d5362' }];
   var PELO = [{ n: 'Negro', c: '#1b1b22' }, { n: 'Castaño', c: '#5a371e' }, { n: 'Rubio', c: '#c79c43' }, { n: 'Rojizo', c: '#9a3f1e' }, { n: 'Plata', c: '#bcc0cc' }];
+  /* Peinados: los de él usan o.largo (true/false); los de ella, o.peinado */
+  var PEINADOS_ELLA = [{ id: 'trenza', n: 'Trenza' }, { id: 'suelto', n: 'Suelto' }, { id: 'cola', n: 'Cola' }, { id: 'corto', n: 'Corto' }];
   var ACCS = [
     { id: 'ninguno', n: 'Sin accesorio', xp: 0 },
     { id: 'cinta', n: 'Cinta de cuero', xp: 0 },
@@ -24,7 +26,7 @@ window.AVATAR = (function () {
 
   function svg(o, rangoColor, opts) {
     o = o || {}; opts = opts || {};
-    var id = 'av' + (++serie), t = opts.tier || 0, acc = o.acc || 'ninguno', yel = acc === 'yelmo';
+    var id = 'av' + (++serie), t = opts.tier || 0, acc = o.acc || 'ninguno', yel = acc === 'yelmo', ella = !!o.mujer, pei = o.peinado || 'trenza';
     var piel = PIEL[o.piel || 0], tun = TUNICA[o.tunica || 0].c, pelo = PELO[o.pelo || 0].c, esc = rangoColor || '#f2f2f2';
     function g(n, a, b, h) { return '<linearGradient id="' + id + n + '" x1="0" y1="0" x2="' + (h ? 1 : 0.3) + '" y2="' + (h ? 0 : 1) + '"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>'; }
     function u(n) { return 'url(#' + id + n + ')'; }
@@ -36,8 +38,11 @@ window.AVATAR = (function () {
     if (opts.aura) s += '<circle cx="120" cy="140" r="118" fill="' + u('au') + '" class="aura"/>';
     if (t >= 4) s += p('M66 146 Q22 216 8 334 L232 334 Q218 216 174 146Z', u('capa'), L);
     if (opts.espada) s += '<g transform="rotate(-34 120 170)"><rect x="112" y="62" width="16" height="230" rx="4" fill="' + u('cue') + '" ' + L + '/><rect x="94" y="52" width="52" height="9" rx="3" fill="' + u('oro') + '" ' + L + '/><rect x="114" y="14" width="12" height="38" fill="#2b180c"/><path d="M114 22h12M114 30h12M114 38h12M114 46h12" stroke="#94691c" stroke-width="2"/><circle cx="120" cy="9" r="8" fill="' + u('oro') + '" ' + L + '/></g>';
-    if (o.largo) s += p('M86 60 Q72 110 78 158 Q100 170 120 160 Q140 170 162 158 Q168 110 154 60Z', u('pelo'), L);
+    if (ella && pei === 'suelto') s += p('M86 52 Q60 104 64 172 Q74 196 98 188 L142 188 Q166 196 176 172 Q180 104 154 52Z', u('pelo'), L);
+    if (ella && pei === 'cola') s += p('M128 30 Q178 4 190 58 Q200 112 176 172 Q172 126 160 96 Q152 62 134 48Z', u('pelo'), L) + '<path d="M150 34 Q178 56 176 130 M164 32 Q188 70 180 140" stroke="' + osc(pelo, 0.55) + '" stroke-width="1.600" fill="none"/>';
+    if (!ella && o.largo) s += p('M86 60 Q72 110 78 158 Q100 170 120 160 Q140 170 162 158 Q168 110 154 60Z', u('pelo'), L);
 
+    if (ella) s += '<g transform="translate(120 0) scale(.9 1) translate(-120 0)">';
     /* piernas y faldón de cuero */
     s += p('M70 286 L170 286 L184 340 L56 340Z', '#141926', L);
     [60, 81, 102, 123, 144, 165].forEach(function (x, i) { var d = i < 3 ? -4 + i : i - 1; s += p('M' + x + ' 280 h17 l' + d + ' 42 q-8 8 -17 0Z', u('cue'), L) + '<circle cx="' + (x + 8 + d) + '" cy="316" r="2.600" fill="' + filo + '"/>'; });
@@ -45,12 +50,12 @@ window.AVATAR = (function () {
     s += espejo(p('M68 148 Q42 156 36 204 L30 244 L62 248 L74 200Z', u('tun'), L) + p('M31 240 L62 244 L54 282 Q42 288 28 280Z', u('piel'), L) + p('M28 278 Q42 286 54 280 L54 298 Q40 306 28 296Z', u('piel'), L) +
       p('M28 238 L64 242 L55 278 Q42 284 27 277Z', t >= 1 ? u('ace2') : u('cue'), L) + '<path d="M29 249 L61 253 M28 266 L57 269" stroke="' + filo + '" stroke-width="2.200"/>');
     /* torso */
-    s += p('M66 150 Q92 134 103 134 L137 134 Q148 134 174 150 L176 290 L64 290Z', u('tun'), L);
+    s += p(ella ? 'M68 150 Q92 136 104 134 L136 134 Q148 136 172 150 Q174 208 163 238 L174 290 L66 290 L77 238 Q66 208 68 150Z' : 'M66 150 Q92 134 103 134 L137 134 Q148 134 174 150 L176 290 L64 290Z', u('tun'), L);
     s += p('M102 104 L101 138 Q120 154 139 138 L138 104Z', osc(piel, 0.36)) + p('M97 134 Q120 160 143 134 L147 140 Q120 170 93 140Z', osc(tun, 0.45), L);
     if (t >= 1) {
-      s += p('M76 158 Q88 150 94 144 Q120 172 146 144 Q152 150 164 158 L170 210 Q168 246 160 262 Q120 278 80 262 Q72 246 70 210Z', u('ace'), L);
-      s += p('M120 166 Q134 160 146 144 Q152 150 164 158 L170 210 Q168 246 160 262 Q140 270 120 270Z', '#000', 'opacity=".2"');
-      s += '<path d="M76 196 Q98 214 120 198 Q142 214 164 196 M120 170 V262 M92 224 Q106 232 118 226 M122 226 Q134 232 148 224 M94 244 Q106 250 118 245 M122 245 Q134 250 146 244" stroke="#3a4357" stroke-width="2" fill="none"/><path d="M94 144 Q120 172 146 144" stroke="' + filo + '" stroke-width="4" fill="none"/>';
+      s += p(ella ? 'M76 158 Q88 150 94 144 Q120 172 146 144 Q152 150 164 158 Q172 190 166 212 Q157 234 163 262 Q120 278 77 262 Q83 234 74 212 Q68 190 76 158Z' : 'M76 158 Q88 150 94 144 Q120 172 146 144 Q152 150 164 158 L170 210 Q168 246 160 262 Q120 278 80 262 Q72 246 70 210Z', u('ace'), L);
+      s += p(ella ? 'M120 166 Q134 160 146 144 Q152 150 164 158 Q172 190 166 212 Q157 234 163 262 Q140 270 120 270Z' : 'M120 166 Q134 160 146 144 Q152 150 164 158 L170 210 Q168 246 160 262 Q140 270 120 270Z', '#000', 'opacity=".2"');
+      s += '<path d="M76 196 Q98 214 120 198 Q142 214 164 196 M120 170 V262 M92 224 Q106 232 118 226 M122 226 Q134 232 148 224 ' + (ella ? 'M90 246 Q106 252 118 247 M122 247 Q134 252 150 246' : 'M94 244 Q106 250 118 245 M122 245 Q134 250 146 244') + '" stroke="#3a4357" stroke-width="2" fill="none"/><path d="M94 144 Q120 172 146 144" stroke="' + filo + '" stroke-width="4" fill="none"/>';
     } else s += p('M80 146 L92 140 L156 262 L146 270Z', u('cue'), L);
     /* hombreras */
     if (t >= 2) s += espejo(p('M34 196 Q32 176 44 170 L74 178 L68 204 Q50 208 34 196Z', u('ace2'), L) + p('M32 178 Q34 142 72 140 Q86 148 82 172 Q56 190 32 178Z', u('ace'), L) + '<path d="M33 177 Q56 189 82 171" stroke="' + filo + '" stroke-width="4" fill="none"/><circle cx="58" cy="159" r="4" fill="' + filo + '"/>');
@@ -58,7 +63,10 @@ window.AVATAR = (function () {
     s += p('M66 262 Q120 280 174 262 L175 280 Q120 298 65 280Z', u('cue'), L) + '<rect x="107" y="266" width="26" height="24" rx="3" fill="' + filo + '" ' + L + '/><rect x="114" y="272" width="12" height="12" fill="#1a1008"/>';
     if (t >= 4) s += espejo('<circle cx="90" cy="150" r="7" fill="' + u('oro') + '" ' + L + '/>') + '<path d="M90 152 Q120 178 150 152" stroke="#e0ae45" stroke-width="2.500" fill="none"/>';
 
+    if (ella) s += '</g>';
+
     /* cabeza */
+    if (ella) s += cabezaElla(); else {
     s += p('M88 68 Q88 38 120 36 Q152 38 152 68 L149 94 Q141 112 120 122 Q99 112 91 94Z', u('piel'), L);
     s += p('M121 40 Q152 40 152 68 L149 94 Q141 112 120 122 Q133 100 128 84 L122 74Z', '#000', 'opacity=".15"');
     s += espejo(p('M97 82 Q107 74 116 83 Q106 89 97 82Z', '#f7f2ea') + '<circle cx="108" cy="81.500" r="3.800" fill="' + (opts.aura ? '#d9960f' : '#1b1310') + '"/><path d="M96 82 Q106 73 117 83" stroke="#120d0c" stroke-width="2.200" fill="none"/>' + p('M95 71 L116 75.500 L117 71 L99 65.500Z', osc(pelo, 0.35)));
@@ -66,6 +74,7 @@ window.AVATAR = (function () {
     if (!yel) {
       if (o.largo) s += p('M84 92 Q76 28 120 24 Q164 28 156 92 L150 70 Q144 48 124 42 Q112 60 91 68Z', u('pelo'), L) + espejo(p('M86 72 Q80 104 84 136 L95 124 Q90 98 92 70Z', u('pelo'), L));
       else s += p('M85 78 Q76 44 92 32 L96 36 Q104 20 116 24 L120 28 Q138 16 148 34 Q164 44 155 78 L150 64 L144 54 L138 60 L130 50 L120 60 L112 50 L104 60 L98 54 L91 66Z', u('pelo'), L);
+    }
     }
     if (acc === 'cinta') s += p('M86 58 Q120 46 154 58 L153 67 Q120 55 87 67Z', u('cue'), L) + '<path d="M120 47 L127 56 L120 65 L113 56Z" fill="#e0ae45" stroke="#070a12"/>';
     if (acc === 'mascara') s += p('M89 72 Q104 66 120 74 Q136 66 151 72 L148 98 L134 104 L128 92 L120 100 L112 92 L106 104 L92 98Z', u('ace'), L) + espejo(p('M97 83 Q107 75 116 84 Q106 90 97 83Z', '#0a0d16') + '<circle cx="108" cy="82.500" r="2.600" fill="#ffe9a8"/>') + '<path d="M120 74 V98" stroke="#3a4357" stroke-width="2"/>';
@@ -75,10 +84,30 @@ window.AVATAR = (function () {
       s += p('M82 112 Q74 22 120 20 Q166 22 158 112 L138 122 L134 90 Q148 88 150 72 L128 70 L125 104 L115 104 L112 70 L90 72 Q92 88 106 90 L102 122Z', u('ace'), L) + p('M120 20 Q166 22 158 112 L138 122 L134 90 Q148 88 150 72 L128 70 L125 104 L120 104Z', '#000', 'opacity=".22"');
       s += '<path d="M90 71 L112 69 L115 104 L125 104 L128 69 L150 71" stroke="' + filo + '" stroke-width="3" fill="none"/><path d="M84 58 Q120 44 156 58" stroke="' + filo + '" stroke-width="4" fill="none"/>' + p('M113 22 L120 14 L127 22 L124 52 L116 52Z', filo, L);
     }
+    if (ella && pei === 'trenza') s += trenza();
     /* escudo del rango */
     s += '<g>' + p('M178 196 Q200 208 226 206 Q230 272 178 312 Q126 272 130 206 Q156 208 178 196Z', t >= 3 ? u('oro') : u('ace'), L) + p('M178 205 Q198 215 218 214 Q219 266 178 300 Q137 266 138 214 Q158 215 178 205Z', u('esc'), L) +
       '<path d="M178 205 V300" stroke="#000" stroke-opacity=".18" stroke-width="2"/>' + p('M178 222 Q194 238 190 253 Q188 264 178 265 Q168 264 166 253 Q165 245 171 240 Q172 246 176 247 Q173 234 178 222Z', opts.tier === 6 ? u('oro') : osc(esc, 0.62)) + p('M171 269 H185 L182 284 H174Z', opts.tier === 6 ? u('oro') : osc(esc, 0.62)) + '</g>';
-    return '<svg viewBox="0 0 240 340" class="avatar-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Avatar guerrero">' + s + '</svg>';
+    function cabezaElla() {
+      var c = p('M89.500 66 Q90 38 120 36 Q150 38 150.500 66 L148 88 Q142 108 120 121 Q98 108 92 88Z', u('piel'), L);
+      c += p('M121 40 Q150 40 150.500 66 L148 88 Q142 108 120 121 Q134 100 129 84 L123 74Z', '#000', 'opacity=".12"');
+      c += espejo(p('M97 82 Q107 71.500 116.500 83.500 Q106 90 97 82Z', '#f9f5ee') + '<circle cx="107.800" cy="81.200" r="4.500" fill="' + (opts.aura ? '#d9960f' : '#3a2415') + '"/><circle cx="107.800" cy="81.200" r="2.100" fill="#0c0806"/><circle cx="109.400" cy="79.400" r="1.200" fill="#fff"/><path d="M93 79.500 L97 81.500 Q106.500 70.500 117 83" stroke="#120d0c" stroke-width="2.700" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' + '<path d="M95.500 71 Q104 64.500 115.500 70.500" stroke="' + osc(pelo, 0.35) + '" stroke-width="2.800" fill="none" stroke-linecap="round"/>');
+      c += '<path d="M121 86 L123.500 95.500 L118 96.500" stroke="' + osc(piel, 0.42) + '" stroke-width="1.700" fill="none" stroke-linejoin="round" stroke-linecap="round"/>' + p('M111 105.500 Q116 102.500 120 104.300 Q124 102.500 129 105.500 Q121 112.500 111 105.500Z', mix(osc(piel, 0.22), '#a02a30', 0.45)) + '<path d="M111 105.500 Q120 107.500 129 105.500" stroke="' + osc(piel, 0.65) + '" stroke-width="1.300" fill="none"/>';
+      if (yel) return c;
+      if (pei === 'suelto') c += espejo(p('M92 58 Q74 92 78 150 Q84 164 95 156 Q88 116 97 74Z', u('pelo'), L));
+      if (pei === 'corto') c += espejo(p('M92 54 Q76 82 84 118 Q92 124 101 117 Q91 96 97 70Z', u('pelo'), L));
+      if (pei === 'cola' || pei === 'trenza') c += espejo(p('M91 58 Q84 78 89 100 Q92 88 96 72Z', u('pelo'), L));
+      c += p('M87 82 Q76 26 120 22 Q164 26 153 82 Q152 62 137 47 Q122 64 95 64 Q90 72 87 82Z', u('pelo'), L) + '<path d="M137 47 Q132 34 120 24 M128 52 Q112 60 94 60 M144 52 Q142 38 130 28" stroke="' + osc(pelo, 0.55) + '" stroke-width="1.600" fill="none"/>';
+      if (pei === 'cola') c += p('M124 24 Q134 14 146 26 L140 38 Q132 30 124 24Z', filo, L);
+      return c;
+    }
+    function trenza() {
+      var c = '', q = [[92, 116, 9.500, 24], [87, 131, 10.500, -22], [84, 146, 11, 24], [82, 161, 11, -22], [81, 176, 10.500, 24], [81, 190, 9.500, -22], [82, 203, 8.500, 22]];
+      c += p('M82 208 Q74 226 83 238 Q92 226 88 208Z', u('pelo'), L);
+      q.forEach(function (e) { c += '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="9.500" transform="rotate(' + e[3] + ' ' + e[0] + ' ' + e[1] + ')" fill="' + u('pelo') + '" ' + L + '/>'; });
+      return c + '<rect x="77" y="207" width="13" height="6" rx="2" fill="' + filo + '" ' + L + '/>';
+    }
+    return '<svg viewBox="0 0 240 340" class="avatar-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Avatar ' + (ella ? 'guerrera' : 'guerrero') + '">' + s + '</svg>';
   }
-  return { PIEL: PIEL, TUNICA: TUNICA, PELO: PELO, ACCS: ACCS, svg: svg };
+  return { PIEL: PIEL, TUNICA: TUNICA, PELO: PELO, PEINADOS_ELLA: PEINADOS_ELLA, ACCS: ACCS, svg: svg };
 })();
