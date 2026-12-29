@@ -41,7 +41,7 @@ Con eso: los alumnos entran con su cuenta del colegio, el progreso se guarda en 
 
 ## Qué revisar antes de usarlo con alumnos
 - Contenido de U2 (irascible, inteligencia, voluntad, libertad, orden) y U3 (6 niveles): redactado desde las fichas de planificación y el texto «Mirada Aristotélica Tomista»; conviene que lo leas.
-- El Taller 2 cubre solo lo visto hasta la clase 5 de U2 (cuerpo y alma, mapa, sentidos, concupiscible).
+- El Taller 3 cubre solo lo visto hasta la clase 5 de U2 (cuerpo y alma, mapa, sentidos, concupiscible).
 - `CONFIG.DESBLOQUEO` permite cerrar U2 o U3 mientras no se vean en clase.
 
 ## Al publicar cambios

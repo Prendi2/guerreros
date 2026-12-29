@@ -9,7 +9,7 @@ window.CONFIG = {
   DOMINIOS_ALUMNOS: ['alumno.csb.cl', 'manquehue.org', 'colegiosananselmo.org'],
   DOMINIO_PROFESOR: 'colegiosanbenito.org',
   CORREO_PROFESOR: 'agazmuri@colegiosanbenito.org',
-  CODIGOS_TALLER: { n1: 'BOECIO27', n2: 'MAPA27' },
+  CODIGOS_TALLER: { n0: 'GRADOS27', n1: 'BOECIO27', n2: 'MAPA27' },
   /* El profesor puede cerrar unidades que aún no se ven en clase (false = bloqueada). */
   DESBLOQUEO: { u1: true, u2: true, u3: true },
   EXIGENCIA: 60

@@ -38,13 +38,13 @@ window.VidaBuena = (function () {
     var v = vir(vid), av = C.av(), t = 8, zo = -1, anim = 0; av.vb = av.vb || {};
     var vistos = av.vb[vid] = av.vb[vid] || {};
     z.appendChild(C.h('p', { class: 'hu-guia' }, ['Elige una virtud y mueve a tu guerrero por la montaña. En la cumbre está la virtud; a cada lado, un vicio.']));
-    var ch = tabs(V.virtudes.map(function (q) { var s = av.vb[q.id] || {}; return [q.id, (s[0] && s[2] && s[4] ? '✔ ' : '') + q.n]; }), vid, function (i) { vid = i; esc = 0; pinta(); }, 'Virtud'); z.appendChild(ch);
-    z.appendChild(C.h('div', { class: 'vb-cab' }, [C.h('p', {}, [C.h('b', {}, [v.n + ': ']), v.d]), C.h('p', { class: 'muted small' }, ['Ordena ' + v.ord + '.'])]));
+    var ch = tabs(V.virtudes.map(function (q) { var s = av.vb[q.id] || {}; return [q.id, (s[0] && s[2] && s[4] ? '✔ ' : '') + q.n]; }), vid, function (i) { vid = i; esc = 0; pinta(); }, 'Virtud'); ch.classList.add('vb-virs');
+    var cab = C.h('div', { class: 'vb-cab' }, [C.h('p', {}, [C.h('b', {}, [v.n + ': ']), v.d]), C.h('p', { class: 'muted small' }, ['Ordena ' + v.ord + '.'])]);
     var yo = C.h('div', { class: 'vb-yo', 'aria-hidden': 'true', html: '' }), cara0 = '', caja = C.h('div', { class: 'vb-caja', html: monte(v) }); caja.appendChild(yo);
     var ran = C.h('input', { type: 'range', min: '0', max: '100', step: '1', value: '8', class: 'vb-ran', 'aria-label': 'Dial de ' + v.def[0] + ' a ' + v.exc[0] });
     var pie = C.h('div', { class: 'vb-pie' }, [[0, v.def[0], 0], [50, v.n, 2], [100, v.exc[0], 4]].map(function (q) { return C.h('button', { class: 'vb-ir', style: '--c:' + COL[q[2]], onclick: function () { C.SFX.click(); ir(q[0]); } }, [q[1]]); }));
     var sit = C.h('p', { class: 'hu-sit' }), det = C.h('div', { class: 'vb-det', 'aria-live': 'polite' });
-    z.appendChild(C.h('div', { class: 'vb-2' }, [C.h('div', {}, [caja, ran, pie]), C.h('div', { class: 'vb-esc' }, [C.h('div', { class: 'vb-sit' }, [sit, C.h('button', { class: 'btn ghost', onclick: function () { C.SFX.click(); esc = 1 - esc; zo = -1; pon(t); } }, ['Otra situación'])]), det])]));
+    z.appendChild(C.h('div', { class: 'vb-2' }, [ch, C.h('div', {}, [caja, ran, pie]), C.h('div', { class: 'vb-esc' }, [cab, C.h('div', { class: 'vb-sit' }, [sit, C.h('button', { class: 'btn ghost', onclick: function () { C.SFX.click(); esc = 1 - esc; zo = -1; pon(t); } }, ['Otra situación'])]), det])]));
     function pon(n) {
       t = Math.max(0, Math.min(100, n)); ran.value = Math.round(t); yo.style.left = X(t) / 9 + '%'; yo.style.top = (Y(t) + 86) / 5.4 + '%';
       /* rostro y cuerpo: en la cumbre, sereno; hacia los lados, cada vez más intenso */
@@ -112,11 +112,11 @@ window.VidaBuena = (function () {
     SerHumano.ronda(C, c, { clave: 'virtud', items: function () { var l = []; ['def', 'vir', 'exc'].forEach(function (k) { l = l.concat(C.shuffle(V.practica.filter(function (q) { return q[1] === k; })).slice(0, 4)); }); return C.shuffle(l); },
       op: [['def', 'Le falta', 'Por defecto'], ['vir', 'En su punto', 'Lo propio de la virtud'], ['exc', 'Se pasa', 'Por exceso']], nombre: { def: 'Le falta', vir: 'En su punto', exc: 'Se pasa' } });
   }
-  var cont, PASOS = [['dial', '1. La montaña'], ['medio', '2. El medio de cada uno'], ['card', '3. Las cuatro cardinales'], ['prac', '4. Practica']];
+  var cont, PASOS = [['dial', '1. La montaña'], ['medio', '2. El medio de cada uno'], ['prac', '3. Practica'], ['card', 'Para saber más: cardinales']];
   function pinta() {
     cont.innerHTML = '';
-    cont.appendChild(C.h('h2', {}, ['La vida buena'])); cont.appendChild(C.h('p', {}, ['La virtud está en el punto medio entre dos vicios: uno por falta y otro por exceso. No es quedarse a medias. Es dar justo en el blanco.']));
-    cont.appendChild(tabs(PASOS, sub, function (v) { sub = v; pinta(); }, 'Pasos')); var c = C.h('div'); cont.appendChild(c);
+    var cz = C.h('div', { class: 'vb-top' }); cont.appendChild(cz); cz.appendChild(C.h('h2', {}, ['La vida buena'])); cont.appendChild(C.h('p', { class: 'vb-lema' }, ['La virtud está en el punto medio entre dos vicios: uno por falta y otro por exceso. No es quedarse a medias. Es dar justo en el blanco.']));
+    cz.appendChild(tabs(PASOS, sub, function (v) { sub = v; pinta(); }, 'Pasos')); var c = C.h('div'); cont.appendChild(c);
     ({ dial: dial, medio: medio, card: cardinales, prac: practica })[sub](c);
   }
   return { panel: function (app, ctx) { C = ctx; cont = C.h('div', { class: 'panel hu vb' }); app.appendChild(cont); pinta(); } };

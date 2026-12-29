@@ -9,7 +9,7 @@
   var cursos = rd(KCU) || [];                       // [{id, nombre, alumnos:[{nombre, email}]}]
   var yo = rd(KM) || { correo: '', nombre: '' };
   var exig = +(rd(KE) || CONFIG.EXIGENCIA || 60);
-  var tab = 'cursos', tallerSel = 'n1', alumnoSel = null, filtro = '*', estado = '';
+  var tab = 'cursos', tallerSel = 'n0', alumnoSel = null, filtro = '*', estado = '';
 
   function rd(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function wr(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -171,12 +171,12 @@
 
   function resumen() {
     var panel = h('div', { class: 'panel' }, [h('h2', {}, ['Avance en el Juego'])]);
-    var t = h('table', { class: 't' }, [h('tr', {}, ['Alumno', 'Curso', 'Escudo', 'Niveles', 'XP', 'Maestro', 'Taller 1', 'Taller 2', 'Actualizado'].map(function (x) { return h('th', {}, [x]); }))]);
+    var t = h('table', { class: 't' }, [h('tr', {}, ['Alumno', 'Curso', 'Escudo', 'Niveles', 'XP', 'Maestro', 'Taller 1', 'Taller 2', 'Taller 3', 'Actualizado'].map(function (x) { return h('th', {}, [x]); }))]);
     var rs = lista();
     rs.forEach(function (r) {
-      var p = r.progreso, t1 = puntosTaller(r, 'n1'), t2 = puntosTaller(r, 'n2');
+      var p = r.progreso, t0 = puntosTaller(r, 'n0'), t1 = puntosTaller(r, 'n1'), t2 = puntosTaller(r, 'n2');
       function tc(x) { return x ? Math.round(x.pct) + '%' + (x.sinCorregir ? ' *' : '') : '—'; }
-      t.appendChild(h('tr', {}, [r._as.nombre + (r._as.curso && !r._as.enLista ? ' (no está en la lista)' : ''), nombreCurso(r), p.cinta, p.niveles + '/' + p.nivelesTotal, String(p.xp), p.final ? '✔' : '', tc(t1), tc(t2), (r.actualizado || '').slice(0, 10)].map(function (x) { return h('td', {}, [x]); })));
+      t.appendChild(h('tr', {}, [r._as.nombre + (r._as.curso && !r._as.enLista ? ' (no está en la lista)' : ''), nombreCurso(r), p.cinta, p.niveles + '/' + p.nivelesTotal, String(p.xp), p.final ? '✔' : '', tc(t0), tc(t1), tc(t2), (r.actualizado || '').slice(0, 10)].map(function (x) { return h('td', {}, [x]); })));
     });
     panel.appendChild(t);
     var sin = [];

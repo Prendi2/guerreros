@@ -9,12 +9,13 @@
   /* Ids estables y frecuencia de conjuntos de alternativas (para saber qué se mezcla) */
   var FREQ = {};
   Object.keys(KATAS).forEach(function (kid) {
+    var copia = /_t$/.test(kid);        // los talleres repiten ítems: no cuentan para saber qué se mezcla
     KATAS[kid].items.forEach(function (it, i) {
       it.id = kid + ':' + i;
-      if (it.t === 'opt') { var key = it.opts.join('|'); FREQ[key] = (FREQ[key] || 0) + 1; }
+      if (it.t === 'opt' && !copia) { var key = it.opts.join('|'); FREQ[key] = (FREQ[key] || 0) + 1; }
     });
   });
-  function mezclable(it) { return it.opts.length > 2 && (String(it.id).slice(0, 2) === 'e:' || FREQ[it.opts.join('|')] === 1); }
+  function mezclable(it) { return it.opts[0] !== 'Verdadero' && (String(it.id).slice(0, 2) === 'e:' || (FREQ[it.opts.join('|')] || 1) === 1); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function ordenOpts(it) { var idx = it.opts.map(function (_, i) { return i; }); return mezclable(it) ? shuffle(idx) : idx; }
 
@@ -360,7 +361,9 @@
   function avEst() { return P.estudio = P.estudio || { t: {}, f: {} }; }
   function paradas(k) { return avEst().t[k] || (P.estudio.t[k] = {}); }
   function vistas(k) { var v = avEst().t[k] || {}; return PARADAS.filter(function (q) { return v[q[0]]; }).length; }
-  function nomTema(k) { return KATAS[k].titulo.replace(/^.*?·\s*/, ''); }
+  /* En el Juego los dos apetitos van mezclados; en el Estudio cada uno tiene su tema */
+  var APETITOS = { concupiscible: 'El apetito concupiscible', irascible: 'El apetito irascible' };
+  function nomTema(k) { return APETITOS[k] || KATAS[k].titulo.replace(/^.*?·\s*/, ''); }
   function chipsUnidad(val, fn, todas) {
     return h('div', { class: 'tabs', role: 'group', 'aria-label': 'Unidad' }, (todas ? [{ id: '', corto: 'Todas', titulo: '' }] : []).concat(UNIDADES).map(function (u) {
       return h('button', { class: 'chip' + (val === u.id ? ' on' : ''), 'aria-pressed': val === u.id ? 'true' : 'false', disabled: u.id && !unidadAbierta(u) ? 'disabled' : false, onclick: function () { SFX.click(); fn(u.id); } }, [u.id ? u.titulo : u.corto]);
@@ -401,7 +404,7 @@
     var tot = 0, hechos = 0; UNIDADES.forEach(function (u) { u.katas.forEach(function (k) { tot++; if (vistas(k) === PARADAS.length) hechos++; }); });
     app.appendChild(h('p', { class: 'ayuda-mapa' }, ['Lee el mapa siguiendo las líneas y toca un tema para estudiarlo. Cada punto es una parte: la idea, definiciones, ejemplos, casos y preguntas. Temas completos: ' + hechos + ' de ' + tot + '.']));
   }
-  function defin(nombre) { return GLOSARIO.filter(function (g) { return g[0] === nombre; })[0]; }
+  function defin(nombre) { return GLOSARIO.concat(TERMINOS).filter(function (g) { return g[0] === nombre; })[0]; }
   function fichaTermino(g) { return h('div', { class: 'termino' }, [h('h4', {}, [g[0]]), h('p', {}, [g[1]]), h('p', { class: 'muted small' }, ['Ejemplo: ' + g[2]])]); }
   /* pregunta que primero se piensa y después se compara */
   function pensar(titulo, pregunta, respuesta, texto) {
@@ -518,7 +521,7 @@
     if (typeof tema !== 'string') tema = '';
     app.appendChild(barra('Modo Entrenamiento', inicio));
     var sel = {}, st = P.entreno = P.entreno || {}; UNIDADES.forEach(function (u) { sel[u.id] = unidadAbierta(u); });
-    var panel = h('div', { class: 'panel' }, [h('h2', {}, [tema ? 'Entrenar: ' + nomTema(tema) : 'Elige tu dificultad']),
+    var panel = h('div', { class: 'panel' }, [h('h2', {}, [tema ? 'Entrenar: ' + (APETITOS[tema] ? 'Los dos apetitos' : nomTema(tema)) : 'Elige tu dificultad']),
       h('p', { class: 'muted' }, ['Practica antes de jugar. Estas preguntas son distintas de las del Juego, no cuentan para nota y las que más fallas aparecen más seguido.'])]);
     var difs = h('div', { class: 'difs', role: 'group', 'aria-label': 'Dificultad' });
     DIFIC.forEach(function (q, d) {
@@ -539,7 +542,7 @@
     }
     panel.appendChild(err);
     panel.appendChild(h('button', { class: 'btn big', onclick: function () {
-      var temas = tema ? [tema] : [].concat.apply([], UNIDADES.filter(function (u) { return sel[u.id] && unidadAbierta(u); }).map(function (u) { return u.katas; }));
+      var temas = tema ? (APETITOS[tema] ? Object.keys(APETITOS) : [tema]) : [].concat.apply([], UNIDADES.filter(function (u) { return sel[u.id] && unidadAbierta(u); }).map(function (u) { return u.katas; }));
       if (!temas.length) { err.textContent = 'Elige al menos una unidad.'; return; }
       var d = entrDif, pool = poolEntreno(temas, d), n = tema ? pool.length : +nSel.value;
       function ronda() { return elegirPonderado(pool, n); }
@@ -855,7 +858,7 @@
     app.appendChild(barra('Taller con nota', inicio));
     var panel = h('div', { class: 'panel' }, [
       h('h2', {}, ['Talleres con nota']),
-      h('p', { class: 'muted' }, ['Se hacen en la sala de computación. Tu profesor te dará el código del taller. Cada taller se rinde una sola vez y suma a tu bitácora.'])
+      h('p', { class: 'muted' }, ['Tu profesor te dará el código de cada taller. Cada taller se rinde una sola vez y suma a tu bitácora.'])
     ]);
     Object.keys(TALLERES).forEach(function (id) {
       var t = TALLERES[id], ts = P.talleres[id];
