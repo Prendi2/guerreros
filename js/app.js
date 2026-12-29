@@ -254,7 +254,7 @@
   var MAPA_ANCHO = {
     ruta: [[6, 87], [17, 90], [28, 82], [34, 64], [45, 53], [57, 58], [67, 68], [76, 64], [80, 56], [82, 47.5]],
     lugares: { estudio: [15, 62], entrenar: [40, 27], taller: [60, 27], juego: [84, 27], avatar: [90, 70], reporte: [51, 83] },
-    explora: { u1: [33, 91], u2: [67, 80], u3: [70.5, 51] }
+    explora: { u1: [36, 90], u2: [67, 80], u3: [70.5, 51] }
   };
   var MAPA_MOVIL = {
     ruta: [[12, 96], [38, 97.5], [50, 91], [50, 76], [50, 60], [46, 48], [53, 40], [50, 34]],
@@ -290,11 +290,17 @@
     var rt = repartir(G0.ruta, total, anchoPintado ? 3.75 : 16, 9), hasta = actual < 0 ? (sup >= total ? rt.curva.length : 0) : rt.pts[actual].q + 1;
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'ruta-svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = '<path d="' + trazo(rt.curva) + '"/><path class="ganado" d="' + trazo(rt.curva.slice(0, hasta)) + '"/>';
+    /* cada unidad, un tramo de su color; el cambio se marca con un cartel */
+    var inicios = GAME_ORDER.map(function (e, n) { return !n || GAME_ORDER[n - 1].u !== e.u ? n : -1; }).filter(function (n) { return n >= 0; });
+    svg.innerHTML = inicios.map(function (n, j) { var a = rt.pts[n].q, b = j + 1 < inicios.length ? rt.pts[inicios[j + 1]].q + 1 : rt.curva.length; return '<path style="stroke:' + TERRITORIO[GAME_ORDER[n].u.id][1] + '" d="' + trazo(rt.curva.slice(a, b)) + '"/>'; }).join('') + '<path class="ganado" d="' + trazo(rt.curva.slice(0, hasta)) + '"/>';
     reino.appendChild(svg);
     rt.pts.forEach(function (p, n) {
       var e = GAME_ORDER[n], ab = nivelAbierto(n), hecho = superado(e.k);
       reino.appendChild(h('button', { class: 'hito' + (hecho ? ' hecho' : '') + (n === actual ? ' actual' : '') + (ab ? '' : ' bloq'), style: 'left:' + p.x + '%;top:' + p.y + '%;--c:' + TERRITORIO[e.u.id][1], disabled: ab ? false : 'disabled', title: 'Nivel ' + (n + 1) + ': ' + corto(e.k) + (ab ? '' : ' (cerrado)'), 'aria-label': 'Nivel ' + (n + 1) + ': ' + corto(e.k), onclick: function () { SFX.click(); nivelIntro(n); } }, [String(n + 1)]));
+    });
+
+    inicios.forEach(function (n) {
+      var u = GAME_ORDER[n].u; reino.appendChild(h('span', { class: 'cambio' + (n ? ' c-' + u.id : ' primero'), style: 'left:' + rt.pts[n].x + '%;top:' + rt.pts[n].y + '%;--c:' + TERRITORIO[u.id][1] }, ['Unidad ' + u.id.slice(1)]));
     });
 
     // lugares: los modos
@@ -582,8 +588,8 @@
          : h('p', { class: 'aviso' }, ['Supera los ' + GAME_ORDER.length + ' niveles para desbloquearla (' + nivelesSuperados(P) + '/' + GAME_ORDER.length + ').'])
     ]));
   }
-  /* Mapa de campaña: un territorio por unidad y una fortaleza por nivel */
-  var TERRITORIO = { u1: ['Territorio I', '#c58a12'], u2: ['Territorio II', '#2c7a48'], u3: ['Territorio III', '#a32a20'] };
+  /* Mapa de campaña: una cinta por unidad y una fortaleza por nivel */
+  var TERRITORIO = { u1: ['Unidad 1', '#a8650a'], u2: ['Unidad 2', '#2c7a48'], u3: ['Unidad 3', '#a32a20'] };
   function mapaCampana() {
     var cols = window.innerWidth < 620 ? 2 : window.innerWidth < 1000 ? 3 : 4, paso = cols === 2 ? 142 : 160, y = 0, pts = [], idx = 0, marcado = false;
     var mapa = h('div', { class: 'campana' });
