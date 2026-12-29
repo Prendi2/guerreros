@@ -58,15 +58,15 @@
     ]);
 
   add('libertad', 'La libertad: clásica y moderna',
-    '<p>El <strong>libre albedrío</strong> es el poder de elegir entre medios. La libertad <strong>clásica</strong> es obrar bien, y crece con la virtud. La libertad <strong>moderna</strong> es autonomía: decidir uno mismo, sin trabas. Los actos que nos ocurren (crecer, tener hambre) son <em>actos del hombre</em>; los que elegimos son <em>actos humanos</em>.</p>',
+    '<p>El <strong>libre albedrío</strong> es el poder de elegir entre medios. La libertad <strong>clásica</strong> es obrar bien, y crece con la virtud. La libertad <strong>moderna</strong> es autonomía: decidir uno mismo, sin trabas. Hay cosas que solo nos ocurren, como crecer o tener hambre. En las que hacemos sabiendo y queriendo hay libertad, y de ellas respondemos.</p>',
     [
       O('Libre albedrío es…', ['el poder de elegir entre varios medios', 'hacer lo que sea', 'no tener normas', 'tener dinero'], 0, 'Elegir entre medios.', 'Es la capacidad de elegir.'),
       O('«Soy más libre cuando domino mis impulsos y hago el bien con facilidad».', ['Libertad clásica', 'Libertad moderna'], 0, 'Libertad = perfección.', 'La concepción clásica une libertad y virtud.'),
       O('«Soy libre cuando nadie me impide hacer lo que quiero».', ['Libertad clásica', 'Libertad moderna'], 1, 'Libertad = ausencia de trabas.', 'La concepción moderna ve la libertad como autonomía.'),
       O('«Lo que importa es que yo decida, sea lo que sea».', ['Libertad clásica', 'Libertad moderna'], 1, 'Importa la decisión, no el bien.', 'Es la libertad como autonomía.'),
       O('Un pianista que practicó años puede tocar lo que quiera. ¿Qué muestra?', ['que el hábito bueno aumenta la libertad', 'que la libertad es no practicar', 'que el talento basta', 'que ser libre es ser vago'], 0, 'Practicar lo hizo capaz.', 'La virtud (hábito bueno) nos hace más libres: «es propio del hábito ser utilizado cuando se quiere».'),
-      O('Que te crezca el pelo es un…', ['acto del hombre', 'acto humano'], 0, 'Te ocurre, no lo eliges.', 'Es acto del hombre: sucede sin elección.'),
-      O('Decidir decir la verdad aunque cueste es un…', ['acto del hombre', 'acto humano'], 1, 'Se elige con conocimiento.', 'Es acto humano: nace de la inteligencia y la voluntad.')
+      O('¿Hay libertad en que te crezca el pelo?', ['No: me ocurre, no lo elijo', 'Sí: es mi pelo'], 0, '¿Lo decides tú?', 'Sucede sin elección: ahí la libertad no está involucrada.'),
+      O('Decidir decir la verdad aunque cueste es un acto…', ['que solo me ocurre', 'libre'], 1, 'Se elige con conocimiento.', 'Es libre: nace de la inteligencia y la voluntad.')
     ]);
 
   add('orden', 'Orden y jerarquía de las facultades',
@@ -112,8 +112,8 @@
     [
       O('Explicar un acto malo es lo mismo que justificarlo.', VF, 1, 'Explicar ≠ justificar.', 'Falso: explicar es entender las causas; justificar es decir que estuvo bien.'),
       O('Un joven con una infancia durísima comete un delito. ¿Qué es lo más justo decir?', ['Su historia ayuda a explicarlo, pero no lo hace bueno ni lo exime del todo', 'Que no es responsable de nada', 'Que su historia no importa', 'Que todos son iguales'], 0, 'Dos cosas a la vez.', 'La historia influye y puede atenuar, pero sigue habiendo elección.'),
-      O('Responsabilidad es…', ['hacerse cargo de los actos que uno elige', 'que otros respondan por mí', 'castigar siempre', 'no equivocarse'], 0, 'Responder por lo elegido.', 'Es responder por los actos humanos libres.'),
-      O('¿Qué actos son más responsabilidad nuestra?', ['Los actos humanos: conocidos y elegidos', 'Los que nos ocurren', 'Los reflejos', 'Ninguno'], 0, 'Conocimiento y elección.', 'Los actos humanos nacen de la inteligencia y la voluntad.'),
+      O('Responsabilidad es…', ['hacerse cargo de los actos que uno elige', 'que otros respondan por mí', 'castigar siempre', 'no equivocarse'], 0, 'Responder por lo elegido.', 'Es responder por los actos libres.'),
+      O('¿Qué actos son más responsabilidad nuestra?', ['Los que hago sabiendo y queriendo', 'Los que nos ocurren', 'Los reflejos', 'Ninguno'], 0, 'Conocimiento y elección.', 'Los actos libres nacen de la inteligencia y la voluntad.'),
       O('«Un acto es moralmente malo cuando…»', ['no corresponde a lo que el ser humano es y está llamado a ser', 'a alguien le molesta', 'es ilegal siempre', 'no me conviene'], 0, 'Naturaleza y fin.', 'El bien o mal moral se mide con la naturaleza humana y su fin.'),
       O('Para actuar según nuestra naturaleza, ante un caso difícil conviene preguntarse…', ['¿qué podría haber hecho distinto y por qué eso sería mejor?', '¿quién tiene la culpa?', '¿qué dirán los demás?', '¿me va a pasar algo?'], 0, 'Es la pregunta de la ficha de casos.', 'Pensar alternativas es parte del juicio moral.')
     ]);

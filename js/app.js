@@ -14,7 +14,7 @@
       if (it.t === 'opt') { var key = it.opts.join('|'); FREQ[key] = (FREQ[key] || 0) + 1; }
     });
   });
-  function mezclable(it) { return it.opts.length > 2 && FREQ[it.opts.join('|')] === 1; }
+  function mezclable(it) { return it.opts.length > 2 && (String(it.id).slice(0, 2) === 'e:' || FREQ[it.opts.join('|')] === 1); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function ordenOpts(it) { var idx = it.opts.map(function (_, i) { return i; }); return mezclable(it) ? shuffle(idx) : idx; }
 
@@ -42,12 +42,33 @@
   function ella() { return !!(P && P.avatar && P.avatar.mujer); }
   function nomRango(r) { return (ella() && EN_FEM[r.nombre]) || r.nombre; }
   function guerrero() { return ella() ? 'guerrera' : 'guerrero'; }
-  function accDesbloqueado(a) { return P.xp >= a.xp; }
+  /* ---------- Armería: piezas que se ganan al avanzar (se calculan con el progreso ya guardado) ---------- */
+  var ARMERIA = [
+    { id: 'arma', tab: 'Armas', lista: AVATAR.ARMAS, base: 'ninguna', vb: '-6 -4 246 344' },
+    { id: 'armadura', tab: 'Armaduras', lista: AVATAR.ARMADURAS, base: 'rango', vb: '18 118 204 170' },
+    { id: 'acc', tab: 'Cascos', lista: AVATAR.ACCS, base: 'ninguno', vb: '36 -4 168 160' },
+    { id: 'capa', tab: 'Capas', lista: AVATAR.CAPAS, base: 'rango', vb: '-6 -4 252 344' }
+  ];
+  function ganada(x) { return x.fin ? !!(P.final && P.final.done) : x.niv ? nivelesSuperados(P) >= x.niv : P.xp >= (x.xp || 0); }
+  function comoGanar(x) {
+    if (x.fin) return 'Supera la Prueba del Maestro';
+    if (x.niv) return 'Supera el nivel ' + x.niv + ': ' + KATAS[GAME_ORDER[x.niv - 1].k].titulo.replace(/^.*?·\s*/, '');
+    return 'Llega a ' + x.xp + ' XP (llevas ' + P.xp + ')';
+  }
+  function piezas() { var l = []; ARMERIA.forEach(function (c) { c.lista.forEach(function (x) { if (x.niv || x.xp || x.fin) l.push({ c: c, x: x }); }); }); return l; }
+  function ganadas() { return piezas().filter(function (q) { return ganada(q.x); }); }
+  /* lo equipado; los perfiles antiguos que llevaban la espada a la espalda la conservan */
+  function equipado(c) {
+    var v = P.avatar[c.id];
+    if (!v) v = c.id === 'arma' && (P.avatar.espada || P.final && P.final.done) ? 'mandoble' : c.base;
+    var x = c.lista.filter(function (q) { return q.id === v; })[0];
+    return x && ganada(x) ? v : c.base;
+  }
   function avatarHTML(opts) {
-    var r = rango(), fin = P.final && P.final.done;
-    var o = Object.assign({}, P.avatar);
-    var tier = fin ? 6 : Math.max(0, RANGOS.indexOf(r));
-    return AVATAR.svg(o, r.color, { tier: tier, aura: fin || (opts && opts.aura), espada: P.avatar.espada && nivelesSuperados(P) >= 17 || fin });
+    var r = rango(), fin = P.final && P.final.done, o = Object.assign({}, P.avatar);
+    ARMERIA.forEach(function (c) { o[c.id] = equipado(c); });
+    Object.assign(o, opts && opts.con);
+    return AVATAR.svg(o, r.color, { animo: opts && opts.animo, tier: fin ? 6 : Math.max(0, RANGOS.indexOf(r)), aura: opts && opts.aura != null ? opts.aura : fin });
   }
   function ganarXP(n) { P.xp += n; }
 
@@ -180,36 +201,47 @@
       return { error: 'Escribe el código de tu curso o el nombre de tu curso.' };
     } };
   }
+  /* Primera elección: guerrero o guerrera. Vale para el avatar y para el mapa del ser humano. */
+  function campoFigura(previa) {
+    var val = previa === undefined ? null : previa, bs = [['Guerrero', 'Hombre', false], ['Guerrera', 'Mujer', true]].map(function (q) {
+      var a = Object.assign({}, P ? P.avatar : { piel: 0, tunica: 0, pelo: 0, acc: 'ninguno', peinado: 'trenza' }, { mujer: q[2] });
+      return h('button', { type: 'button', class: 'fig-b' + (val === q[2] ? ' on' : ''), 'aria-pressed': val === q[2] ? 'true' : 'false', onclick: function () { SFX.click(); val = q[2]; bs.forEach(function (b, i) { var o = (i === 1) === val; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o ? 'true' : 'false'); }); } }, [h('span', { class: 'fig-r', 'aria-hidden': 'true', html: AVATAR.svg(a, RANGOS[0].color, { tier: 0 }) }), h('b', {}, [q[0]]), h('small', {}, [q[1]])]);
+    });
+    return { el: h('div', { class: 'fig', role: 'group', 'aria-label': 'Elige tu figura' }, [h('p', {}, ['Elige tu figura']), h('div', { class: 'fig-2' }, bs), h('p', { class: 'muted small' }, ['Después puedes cambiarla en «Mi avatar».'])]), valor: function () { return val; } };
+  }
+  function ponerFigura(m) { P.avatar.mujer = m; if (P.estudio) delete P.estudio.huM; }
   function pedirCurso() {
     limpiar();
-    var cc = campoCurso(), err = h('p', { class: 'error' });
+    var cc = campoCurso(), err = h('p', { class: 'error' }), fig = campoFigura(P.xp ? !!P.avatar.mujer : undefined);
     app.appendChild(h('div', { class: 'panel' }, [
       h('h2', {}, ['¡Hola, ' + Store.perfil().nombre.split(' ')[0] + '!']),
-      cc.el, err,
+      fig.el, cc.el, err,
       h('button', { class: 'btn', onclick: function () {
-        var v = cc.valor(); if (v.error) { err.textContent = v.error; return; }
-        Store.actualizarPerfil(Store.id(), { curso: v.curso, cursoInfo: v.info }); irAvatar(true);
+        var v = cc.valor(); if (fig.valor() === null) { err.textContent = 'Elige tu figura: guerrero o guerrera.'; return; } if (v.error) { err.textContent = v.error; return; }
+        ponerFigura(fig.valor()); save(); Store.actualizarPerfil(Store.id(), { curso: v.curso, cursoInfo: v.info }); irAvatar(true, 'aspecto');
       } }, ['Continuar'])
     ]));
   }
 
   function nuevoPerfil() {
-    limpiar();
+    limpiar(); P = null;
+    var fig = campoFigura();
     var nombre = h('input', { type: 'text', placeholder: 'Nombre y apellido', autocomplete: 'off' });
     var cc = campoCurso();
     var err = h('p', { class: 'error' });
     app.appendChild(h('div', { class: 'panel' }, [
       h('h2', {}, ['Nuevo perfil']),
-      h('label', {}, ['Nombre ', nombre]), cc.el, err,
+      h('label', {}, ['Nombre ', nombre]), fig.el, cc.el, err,
       h('div', { class: 'row' }, [
         h('button', { class: 'btn ghost', onclick: entrada }, ['Volver']),
         h('button', { class: 'btn', onclick: function () {
           var v = cc.valor();
           if (nombre.value.trim().length < 3) { err.textContent = 'Escribe tu nombre y apellido.'; return; }
+          if (fig.valor() === null) { err.textContent = 'Elige tu figura: guerrero o guerrera.'; return; }
           if (v.error) { err.textContent = v.error; return; }
           var id = 'l_' + Date.now().toString(36);
           Store.crear({ id: id, nombre: nombre.value.trim(), curso: v.curso, cursoInfo: v.info, creado: Date.now() });
-          Store.entrar(id, false); P = Store.prog(); Store.guardar(); irAvatar(true);
+          Store.entrar(id, false); P = Store.prog(); ponerFigura(fig.valor()); Store.guardar(); irAvatar(true, 'aspecto');
         } }, ['Crear mi avatar'])
       ])
     ]));
@@ -310,36 +342,148 @@
 
   /* ---------- Modo Estudio ---------- */
   function unidadAbierta(u) { return CONFIG.DESBLOQUEO[u.id] !== false; }
+  /* Mapa conceptual: tema, x, y (en %), de quién cuelga y frase que los une */
+  var MAPA_EST = {
+    u1: { raiz: ['El ser humano', 50, 11], n: [
+      ['preguntas', 'El arte de preguntar', 17, 42, 0, 'se conoce haciendo'], ['ser', 'Existir y vivir', 50, 42, 0, 'lo primero en él es'], ['grados', 'Los grados de vida', 50, 78, 'ser', 'y la vida tiene'],
+      ['boecio', 'La persona', 83, 42, 0, 'es alguien:'], ['casos', '¿Persona o no?', 83, 78, 'boecio', 'ayuda a responder']], mas: [['grados', 'boecio', 'el más alto es el de']] },
+    u2: { raiz: ['El ser humano', 50, 8], n: [
+      ['cuerpoalma', 'Cuerpo y alma', 15, 20, 0, 'es una unidad de'], ['mapa', 'Las facultades', 50, 33, 0, 'actúa por medio de'],
+      ['sentidos', 'Los sentidos', 20, 56, 'mapa', 'siente con'], ['concupiscible', 'Apetito concupiscible', 12, 87, 'sentidos', 'despiertan el'], ['irascible', 'Apetito irascible', 37, 87, 'sentidos', 'y también el'],
+      ['inteligencia', 'La inteligencia', 57, 59, 'mapa', 'entiende con'], ['voluntad', 'La voluntad', 85, 44, 'mapa', 'quiere con'], ['libertad', 'La libertad', 87, 87, 'voluntad', 'hace posible'], ['orden', 'Orden y madurez', 62, 87, 'inteligencia', 'al guiar, da']], mas: [] },
+    u3: { raiz: ['¿Cómo debiera vivir?', 50, 11], n: [
+      ['felicidad', 'La felicidad', 50, 42, 0, 'buscando'], ['espejismos', 'Los espejismos', 16, 42, 'felicidad', 'se confunde con'], ['virtud', 'Virtud y vicio', 50, 78, 'felicidad', 'se alcanza con la'],
+      ['responsabilidad', 'La responsabilidad', 16, 78, 'virtud', 'supone'], ['amistad', 'La amistad', 84, 42, 'felicidad', 'necesita'], ['justicia', 'Justicia y misericordia', 84, 78, 'virtud', 'una de ellas es la']], mas: [] }
+  };
+  var PARADAS = [['idea', 'La idea'], ['defs', 'Definiciones'], ['ejs', 'Ejemplos y contraejemplos'], ['casos', 'Casos de la vida real'], ['pr', 'Preguntas y respuestas']];
+  var estTab = 'mapa', estUni = 'u1';
+  function avEst() { return P.estudio = P.estudio || { t: {}, f: {} }; }
+  function paradas(k) { return avEst().t[k] || (P.estudio.t[k] = {}); }
+  function vistas(k) { var v = avEst().t[k] || {}; return PARADAS.filter(function (q) { return v[q[0]]; }).length; }
+  function nomTema(k) { return KATAS[k].titulo.replace(/^.*?·\s*/, ''); }
+  function chipsUnidad(val, fn, todas) {
+    return h('div', { class: 'tabs', role: 'group', 'aria-label': 'Unidad' }, (todas ? [{ id: '', corto: 'Todas', titulo: '' }] : []).concat(UNIDADES).map(function (u) {
+      return h('button', { class: 'chip' + (val === u.id ? ' on' : ''), 'aria-pressed': val === u.id ? 'true' : 'false', disabled: u.id && !unidadAbierta(u) ? 'disabled' : false, onclick: function () { SFX.click(); fn(u.id); } }, [u.id ? u.titulo : u.corto]);
+    }));
+  }
   function estudio() {
     limpiar();
     app.appendChild(barra('Modo Estudio', inicio));
-    UNIDADES.forEach(function (u) {
-      var panel = h('div', { class: 'panel unidad', style: 'border-color:' + u.color }, [h('h3', {}, [u.titulo]), h('p', { class: 'muted' }, [u.lema])]);
-      if (!unidadAbierta(u)) { panel.appendChild(h('p', { class: 'aviso' }, ['Esta unidad se abrirá cuando la veamos en clase.'])); app.appendChild(panel); return; }
-      var grid = h('div', { class: 'chips' });
-      u.katas.forEach(function (k) {
-        grid.appendChild(h('button', { class: 'chip', onclick: function () { SFX.click(); estudiarKata(k, u); } }, [KATAS[k].titulo]));
-      });
-      panel.appendChild(grid); app.appendChild(panel);
-    });
+    if (!unidadAbierta(UNIDADES.filter(function (u) { return u.id === estUni; })[0])) { var ab = UNIDADES.filter(unidadAbierta)[0]; if (ab) estUni = ab.id; }
+    app.appendChild(h('div', { class: 'tabs est-tabs' }, [['mapa', 'Mapa conceptual'], ['humano', 'El ser humano'], ['universal', 'Particular y universal'], ['vida', 'La vida buena'], ['glosario', 'Glosario'], ['tarjetas', 'Tarjetas'], ['comparar', 'Comparar']].map(function (q) {
+      return h('button', { class: 'chip' + (estTab === q[0] ? ' on' : ''), 'aria-pressed': estTab === q[0] ? 'true' : 'false', onclick: function () { SFX.click(); estTab = q[0]; estudio(); } }, [q[1]]);
+    })));
+    ({ mapa: estMapa, humano: function () { SerHumano.mapa(app, ctxEst()); }, universal: function () { SerHumano.universal(app, ctxEst()); }, vida: function () { VidaBuena.panel(app, ctxEst()); }, glosario: estGlosario, tarjetas: estTarjetas, comparar: estComparar })[estTab]();
   }
-  function estudiarKata(kid, u) {
+  function ctxEst() { return { h: h, SFX: SFX, shuffle: shuffle, save: save, av: avEst, mujer: P.avatar && P.avatar.mujer, pensar: pensar, avatar: function (animo) { return avatarHTML({ animo: animo, aura: false }); }, irUniversal: function () { estTab = 'universal'; estudio(); window.scrollTo(0, 0); } }; }
+  /* temas que tienen práctica interactiva propia */
+  var PRACTICA = { mapa: 'humano', sentidos: 'humano', concupiscible: 'humano', irascible: 'humano', voluntad: 'humano', orden: 'humano', grados: 'universal', inteligencia: 'universal', felicidad: 'vida', virtud: 'vida' };
+  function estMapa() {
+    var M = MAPA_EST[estUni], pos = { 0: [M.raiz[1], M.raiz[2]] }, prof = { 0: 0 };
+    app.appendChild(chipsUnidad(estUni, function (id) { estUni = id; estudio(); }));
+    M.n.forEach(function (n) { pos[n[0]] = [n[2], n[3]]; });
+    var caja = h('div', { class: 'mapa-c alto-' + estUni }), svg = '', lazos = [];
+    function une(d, k, txt) { var A = pos[d], B = pos[k], my = (A[1] + B[1]) / 2; svg += '<path vector-effect="non-scaling-stroke" d="M' + A[0] + ' ' + A[1] + (Math.abs(A[1] - B[1]) < 3 ? 'L' : 'C' + A[0] + ' ' + my + ' ' + B[0] + ' ' + my + ' ') + B[0] + ' ' + B[1] + '"/>'; lazos.push(h('span', { class: 'lazo', 'aria-hidden': 'true', style: 'left:' + (A[0] + B[0]) / 2 + '%;top:' + my + '%' }, [txt])); }
+    M.n.forEach(function (n) { une(n[4], n[0], n[5]); });
+    M.mas.forEach(function (q) { une(q[0], q[1], q[2]); });
+    caja.appendChild(h('div', { class: 'mc-lin', html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + svg + '</svg>' }));
+    lazos.forEach(function (l) { caja.appendChild(l); });
+    caja.appendChild(h('div', { class: 'mc-raiz', style: 'left:' + M.raiz[1] + '%;top:' + M.raiz[2] + '%' }, [M.raiz[0]]));
+    (function rama(p, d) {
+      M.n.filter(function (n) { return n[4] === p; }).forEach(function (n) {
+        var v = vistas(n[0]), fin = v === PARADAS.length;
+        caja.appendChild(h('div', { class: 'mc-n prof' + d, style: 'left:' + n[2] + '%;top:' + n[3] + '%' }, [h('small', { class: 'mc-lz' }, [n[5]]),
+          h('button', { class: 'mc-b' + (fin ? ' fin' : v ? ' va' : ''), onclick: function () { SFX.click(); estudiarTema(n[0]); } }, [h('b', {}, [n[1]]), h('span', { class: 'mc-p', 'aria-label': v + ' de ' + PARADAS.length + ' partes estudiadas' }, PARADAS.map(function (q) { return h('i', { class: paradas(n[0])[q[0]] ? 'si' : '' }); }))])]));
+        rama(n[0], d + 1);
+      });
+    })(0, 1);
+    app.appendChild(caja);
+    var tot = 0, hechos = 0; UNIDADES.forEach(function (u) { u.katas.forEach(function (k) { tot++; if (vistas(k) === PARADAS.length) hechos++; }); });
+    app.appendChild(h('p', { class: 'ayuda-mapa' }, ['Lee el mapa siguiendo las líneas y toca un tema para estudiarlo. Cada punto es una parte: la idea, definiciones, ejemplos, casos y preguntas. Temas completos: ' + hechos + ' de ' + tot + '.']));
+  }
+  function defin(nombre) { return GLOSARIO.filter(function (g) { return g[0] === nombre; })[0]; }
+  function fichaTermino(g) { return h('div', { class: 'termino' }, [h('h4', {}, [g[0]]), h('p', {}, [g[1]]), h('p', { class: 'muted small' }, ['Ejemplo: ' + g[2]])]); }
+  /* pregunta que primero se piensa y después se compara */
+  function pensar(titulo, pregunta, respuesta, texto) {
+    var r = h('div', { class: 'resp hidden' }, [h('b', {}, ['Una buena respuesta']), h('p', {}, [respuesta])]);
+    var b = h('button', { class: 'btn small ghost', 'aria-expanded': 'false', onclick: function () { var ab = r.classList.toggle('hidden'); b.textContent = ab ? 'Ya lo pensé: ver respuesta' : 'Ocultar'; b.setAttribute('aria-expanded', ab ? 'false' : 'true'); SFX.click(); } }, ['Ya lo pensé: ver respuesta']);
+    return h('div', { class: 'caso' }, [titulo ? h('h4', {}, [titulo]) : null, texto ? h('p', {}, [texto]) : null, h('p', { class: 'caso-q' }, [pregunta]), b, r]);
+  }
+  function estudiarTema(k, parada) {
     limpiar();
-    var k = KATAS[kid];
+    var E = ESTUDIO[k], v = paradas(k), n = 0;
+    if (!parada) { parada = (PARADAS.filter(function (q) { return !v[q[0]]; })[0] || PARADAS[0])[0]; }
+    v[parada] = 1; save();
+    PARADAS.forEach(function (q, i) { if (q[0] === parada) n = i; });
     app.appendChild(barra('Estudio', estudio));
-    var card = h('div', { class: 'panel' }, [h('h2', {}, [k.titulo]), h('div', { class: 'intro', html: k.intro })]);
-    card.appendChild(h('p', { class: 'muted small' }, ['Toca una tarjeta para ver la respuesta y la explicación.']));
-    k.items.forEach(function (it) {
-      if (it.t !== 'opt') return;
-      var rsp = it.opts[it.ok];
-      var cuerpo = h('div', { class: 'flip-back hidden' }, [h('p', { class: 'flip-ans' }, ['✔ ' + rsp]), h('p', { class: 'muted' }, [it.why])]);
-      var t = h('div', { class: 'flip', onclick: function () { cuerpo.classList.toggle('hidden'); SFX.click(); } }, [h('p', { class: 'flip-q' }, [it.q]), cuerpo]);
-      card.appendChild(t);
-    });
-    card.appendChild(h('div', { class: 'row' }, [
-      h('button', { class: 'btn', onclick: function () { jugarItems(k.items.filter(function (i) { return i.t === 'opt'; }), { titulo: k.titulo, modo: 'practica', volver: function () { estudiarKata(kid, u); } }); } }, ['Practicar este desafío'])
+    var c = h('div', { class: 'panel tema' }, [h('h2', {}, [nomTema(k)]),
+      h('div', { class: 'tabs paradas' }, PARADAS.map(function (q, i) { return h('button', { class: 'chip' + (q[0] === parada ? ' on' : ''), 'aria-pressed': q[0] === parada ? 'true' : 'false', onclick: function () { SFX.click(); estudiarTema(k, q[0]); } }, [(v[q[0]] ? '✔ ' : (i + 1) + '. ') + q[1]]); }))]);
+    if (parada === 'idea') {
+      c.appendChild(h('p', { class: 'idea' }, [E.idea])); if (E.idea2) c.appendChild(h('p', { class: 'idea' }, [E.idea2]));
+      E.rel.forEach(function (t) { c.appendChild(h('p', { class: 'lectura', html: t })); });
+      c.appendChild(h('div', { class: 'ojo' }, [h('b', {}, ['No te confundas']), h('p', {}, [E.ojo])]));
+    } else if (parada === 'defs') {
+      c.appendChild(h('div', { class: 'terminos' }, E.t.map(function (t) { return fichaTermino(defin(t)); })));
+    } else if (parada === 'ejs') {
+      var col = function (cl, t, l) { return h('div', { class: 'col ' + cl }, [h('h4', {}, [t])].concat(l.map(function (x) { return h('div', { class: 'ej' }, [h('p', {}, [x[0]]), h('p', { class: 'muted small' }, [x[1]])]); }))); };
+      c.appendChild(h('div', { class: 'duelo' }, [col('si', '✔ Ejemplos', E.ej), col('no', '✘ Contraejemplos', E.no)]));
+    } else if (parada === 'casos') {
+      c.appendChild(h('p', { class: 'muted small' }, ['Lee el caso, piensa tu respuesta (o coméntala con alguien) y después compárala.']));
+      E.casos.forEach(function (x) { c.appendChild(pensar(x[0], x[2], x[3], x[1])); });
+    } else {
+      c.appendChild(h('p', { class: 'muted small' }, ['Responde en voz alta o por escrito antes de mirar.']));
+      E.pr.forEach(function (x) { c.appendChild(pensar('', x[0], x[1])); });
+    }
+    var sig = PARADAS[n + 1];
+    c.appendChild(h('div', { class: 'row' }, [
+      h('button', { class: 'btn ghost', onclick: function () { estTab = 'mapa'; estudio(); } }, ['Volver al mapa']),
+      PRACTICA[k] ? h('button', { class: 'btn ghost', onclick: function () { SFX.click(); estTab = PRACTICA[k]; estudio(); } }, [{ humano: 'Verlo en el ser humano', universal: 'Practicar particular y universal', vida: 'Subir la montaña de la virtud' }[PRACTICA[k]]]) : null,
+      sig ? h('button', { class: 'btn', onclick: function () { SFX.click(); estudiarTema(k, sig[0]); } }, ['Seguir: ' + sig[1] + ' →']) : h('button', { class: 'btn', onclick: function () { SFX.click(); entrenar(k); } }, ['Entrenar este tema →'])
     ]));
-    app.appendChild(card);
+    app.appendChild(c);
+  }
+  function sinTilde(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function estGlosario() {
+    var uni = '', lista = h('div', { class: 'terminos' }), cuenta = h('p', { class: 'muted small', 'aria-live': 'polite' }), caja = h('div');
+    var busca = h('input', { type: 'search', placeholder: 'Buscar una palabra', 'aria-label': 'Buscar en el glosario', oninput: pinta });
+    function abierta(g) { return UNIDADES.some(function (u) { return u.id === g[3] && unidadAbierta(u); }); }
+    function filtro() { caja.innerHTML = ''; caja.appendChild(chipsUnidad(uni, function (id) { uni = id; filtro(); pinta(); }, true)); }
+    function pinta() {
+      var t = sinTilde(busca.value.trim());
+      var l = GLOSARIO.filter(function (g) { return abierta(g) && (!uni || g[3] === uni) && (!t || sinTilde(g[0] + ' ' + g[1]).indexOf(t) >= 0); }).sort(function (x, y) { return x[0].localeCompare(y[0], 'es'); });
+      lista.innerHTML = ''; l.forEach(function (g) { lista.appendChild(fichaTermino(g)); });
+      cuenta.textContent = l.length ? l.length + (l.length === 1 ? ' palabra' : ' palabras') : 'No hay palabras con «' + busca.value + '». Prueba con otra.';
+    }
+    filtro(); pinta();
+    app.appendChild(h('div', { class: 'panel' }, [h('h2', {}, ['Glosario']), busca, caja, cuenta, lista]));
+  }
+  function estTarjetas() {
+    var f = avEst().f, panel = h('div', { class: 'panel tarjetas' }), mazo;
+    function arma() { mazo = shuffle(GLOSARIO.filter(function (g) { return g[3] === estUni; })).sort(function (x, y) { return (f[x[0]] || 0) - (f[y[0]] || 0); }); }
+    function pinta(vuelta) {
+      panel.innerHTML = '';
+      var U = GLOSARIO.filter(function (g) { return g[3] === estUni; }), se = U.filter(function (g) { return f[g[0]]; }).length, g = mazo[0];
+      panel.appendChild(h('h2', {}, ['Tarjetas']));
+      panel.appendChild(h('p', { class: 'muted' }, ['Di la definición con tus palabras, da vuelta la tarjeta y sé honesto. Las que marques para repasar vuelven a salir.']));
+      panel.appendChild(chipsUnidad(estUni, function (id) { estUni = id; arma(); pinta(); }));
+      panel.appendChild(h('div', { class: 'qprog' }, [h('i', { style: 'width:' + se / U.length * 100 + '%' })]));
+      panel.appendChild(h('p', { class: 'muted small', 'aria-live': 'polite' }, ['Sabes ' + se + ' de ' + U.length]));
+      if (!g || f[g[0]]) { panel.appendChild(h('div', { class: 'carta' }, [h('b', {}, ['¡Dominas todas las palabras de esta unidad!']), h('button', { class: 'btn', onclick: function () { U.forEach(function (x) { delete f[x[0]]; }); save(); arma(); pinta(); } }, ['Empezar de nuevo'])])); return; }
+      panel.appendChild(h('div', { class: 'carta' + (vuelta ? ' vuelta' : '') }, [h('b', {}, [g[0]])].concat(vuelta ? [h('p', {}, [g[1]]), h('p', { class: 'muted' }, ['Ejemplo: ' + g[2]])] : [])));
+      function marca(ok) { return function () { SFX.click(); mazo.shift(); if (ok) { f[g[0]] = 1; mazo.push(g); } else mazo.splice(Math.min(4, mazo.filter(function (x) { return !f[x[0]]; }).length), 0, g); save(); pinta(); }; }
+      panel.appendChild(h('div', { class: 'row center' }, vuelta ? [h('button', { class: 'btn ghost', onclick: marca(false) }, ['Repasar']), h('button', { class: 'btn', onclick: marca(true) }, ['La sé'])] : [h('button', { class: 'btn', onclick: function () { SFX.click(); pinta(true); } }, ['Dar vuelta'])]));
+      if (vuelta !== undefined) panel.querySelector('.row .btn:last-child').focus({ preventScroll: true });
+    }
+    arma(); pinta(); app.appendChild(panel);
+  }
+  function estComparar() {
+    var p = h('div', { class: 'panel' }, [h('h2', {}, ['Comparar']), h('p', { class: 'muted' }, ['Parejas de ideas que se confunden fácil. Tapa una columna y trata de completarla.'])]);
+    COMPARA.forEach(function (c) {
+      var tapa = 0, t = h('table', { class: 'compara' }, [h('thead', {}, [h('tr', {}, [h('th', {}, ['']), h('th', { scope: 'col' }, [c[1]]), h('th', { scope: 'col' }, [c[2]])])]), h('tbody', {}, c[3].map(function (f) { return h('tr', {}, [h('th', { scope: 'row' }, [f[0]]), h('td', {}, [f[1]]), h('td', {}, [f[2]])]); }))]);
+      var b = h('button', { class: 'btn small ghost', onclick: function () { SFX.click(); tapa = (tapa + 1) % 3; t.className = 'compara tapa' + tapa; b.textContent = ['Tapar «' + c[1] + '»', 'Tapar «' + c[2] + '»', 'Mostrar todo'][tapa]; } }, ['Tapar «' + c[1] + '»']);
+      p.appendChild(h('div', { class: 'comp' }, [h('h3', {}, [c[0]]), t, b]));
+    });
+    app.appendChild(p);
   }
 
   /* ---------- Modo Entrenamiento ---------- */
@@ -361,36 +505,46 @@
     }
     return res;
   }
-  function entrenar() {
+  /* Preguntas propias del entrenamiento (js/entrena.js), en tres dificultades */
+  var DIFIC = [['Aprendiz', 'Muy fáciles: reconocer las ideas y las palabras.'], ['Soldado', 'Medianas: distinguir, relacionar y aplicar.'], ['Samurai', 'Difíciles: casos que engañan y errores por descubrir.']];
+  var entrDif = 0;
+  function poolEntreno(temas, d) {
+    var l = [];
+    temas.forEach(function (k) { ENTRENA[k][d].forEach(function (q, i) { var vf = typeof q[1] === 'boolean'; l.push({ t: 'opt', id: 'e:' + k + ':' + d + i, q: q[0], opts: vf ? ['Verdadero', 'Falso'] : q.slice(1, -1), ok: vf && !q[1] ? 1 : 0, why: q[q.length - 1] }); }); });
+    return l;
+  }
+  function entrenar(tema) {
     limpiar();
+    if (typeof tema !== 'string') tema = '';
     app.appendChild(barra('Modo Entrenamiento', inicio));
-    var seleccion = {}; UNIDADES.forEach(function (u) { seleccion[u.id] = unidadAbierta(u); });
-    var panel = h('div', { class: 'panel' }, [
-      h('h2', {}, ['Práctica libre']),
-      h('p', { class: 'muted' }, ['Preguntas al azar. Las que más fallas aparecen más seguido. No cuenta para nota.'])
-    ]);
-    var checks = h('div', { class: 'chips' });
-    UNIDADES.forEach(function (u) {
-      var ab = unidadAbierta(u);
-      var b = h('button', { class: 'chip' + (seleccion[u.id] ? ' on' : ''), disabled: ab ? false : 'disabled', onclick: function () { seleccion[u.id] = !seleccion[u.id]; b.classList.toggle('on'); } }, [(ab ? '' : 'Cerrada · ') + u.corto + ' · ' + u.titulo.split('·')[1].trim()]);
-      checks.appendChild(b);
+    var sel = {}, st = P.entreno = P.entreno || {}; UNIDADES.forEach(function (u) { sel[u.id] = unidadAbierta(u); });
+    var panel = h('div', { class: 'panel' }, [h('h2', {}, [tema ? 'Entrenar: ' + nomTema(tema) : 'Elige tu dificultad']),
+      h('p', { class: 'muted' }, ['Practica antes de jugar. Estas preguntas son distintas de las del Juego, no cuentan para nota y las que más fallas aparecen más seguido.'])]);
+    var difs = h('div', { class: 'difs', role: 'group', 'aria-label': 'Dificultad' });
+    DIFIC.forEach(function (q, d) {
+      var s = st[d], b = h('button', { class: 'dif d' + d + (d === entrDif ? ' on' : ''), 'aria-pressed': d === entrDif ? 'true' : 'false', onclick: function () { entrDif = d; SFX.click(); [].forEach.call(difs.children, function (x, i) { x.classList.toggle('on', i === d); x.setAttribute('aria-pressed', i === d ? 'true' : 'false'); }); } }, [
+        h('span', { class: 'dif-i', 'aria-hidden': 'true', html: new Array(d + 2).join(ICO('juego')) }), h('b', {}, [q[0]]), h('span', {}, [q[1]]), h('small', {}, [s && s.n ? Math.round(s.ok / s.n * 100) + '% de aciertos en ' + s.n + ' preguntas' : 'Sin intentos todavía'])]);
+      difs.appendChild(b);
     });
-    panel.appendChild(checks);
-    var nSel = h('select', {}, [5, 10, 15, 20].map(function (n) { return h('option', { value: n, selected: n === 10 ? 'selected' : false }, [n + ' preguntas']); }));
-    panel.appendChild(h('label', {}, ['Cantidad ', nSel]));
-    var err = h('p', { class: 'error' });
+    panel.appendChild(difs);
+    var err = h('p', { class: 'error', role: 'alert' }), nSel = null;
+    if (tema) panel.appendChild(h('button', { class: 'link', onclick: function () { entrenar(); } }, ['Entrenar todos los temas']));
+    else {
+      panel.appendChild(h('div', { class: 'chips' }, UNIDADES.map(function (u) {
+        var ab = unidadAbierta(u), b = h('button', { class: 'chip' + (sel[u.id] ? ' on' : ''), 'aria-pressed': sel[u.id] ? 'true' : 'false', disabled: ab ? false : 'disabled', onclick: function () { sel[u.id] = !sel[u.id]; b.classList.toggle('on'); b.setAttribute('aria-pressed', sel[u.id] ? 'true' : 'false'); } }, [(ab ? '' : 'Cerrada · ') + u.titulo]);
+        return b;
+      })));
+      nSel = h('select', {}, [5, 10, 15].map(function (n) { return h('option', { value: n, selected: n === 10 ? 'selected' : false }, [n + ' preguntas']); }));
+      panel.appendChild(h('label', {}, ['Cantidad ', nSel]));
+    }
     panel.appendChild(err);
     panel.appendChild(h('button', { class: 'btn big', onclick: function () {
-      var ids = Object.keys(seleccion).filter(function (k) { return seleccion[k]; });
-      var pool = poolUnidades(ids);
-      if (!pool.length) { err.textContent = 'Elige al menos una unidad.'; return; }
-      var n = +nSel.value; jugarItems(elegirPonderado(pool, n), { titulo: 'Entrenamiento', modo: 'entrena', volver: entrenar, otra: function () { return elegirPonderado(pool, n); } });
+      var temas = tema ? [tema] : [].concat.apply([], UNIDADES.filter(function (u) { return sel[u.id] && unidadAbierta(u); }).map(function (u) { return u.katas; }));
+      if (!temas.length) { err.textContent = 'Elige al menos una unidad.'; return; }
+      var d = entrDif, pool = poolEntreno(temas, d), n = tema ? pool.length : +nSel.value;
+      function ronda() { return elegirPonderado(pool, n); }
+      jugarItems(ronda(), { titulo: 'Entrenamiento ' + DIFIC[d][0], modo: 'entrena', dif: d, volver: function () { entrenar(tema); }, otra: ronda });
     } }, ['¡A entrenar!']));
-    // resumen de dominio
-    var vistos = 0, dom = 0;
-    Object.keys(P.items).forEach(function (id) { vistos++; if (P.items[id].b >= 3) dom++; });
-    var pr = P.practica;
-    panel.appendChild(h('p', { class: 'muted small' }, ['Has respondido ' + pr.preguntas + ' preguntas (' + (pr.preguntas ? Math.round(pr.aciertos / pr.preguntas * 100) : 0) + '% de aciertos). Dominas ' + dom + ' de ' + vistos + ' vistas · mejor racha: ' + pr.mejorRacha + '.']));
     app.appendChild(panel);
   }
 
@@ -525,7 +679,7 @@
         fb.appendChild(h('button', { class: 'btn', onclick: function () { est.i++; pinta(); } }, [est.i === Q.length - 1 ? 'Ver resultado' : 'Siguiente →']));
         save();
       }
-      card.appendChild(cont); card.appendChild(pistaBtn); card.appendChild(fb);
+      card.appendChild(cont); if (it.pista) card.appendChild(pistaBtn); card.appendChild(fb);
       app.appendChild(top); app.appendChild(card);
     }
     function fin() {
@@ -533,7 +687,7 @@
       var r0 = rango(), nivAntes = nivelJugador(P.xp);
       var umbral = cfg.umbral, pasa = umbral ? pct >= umbral : true;
       var stars = pct === 100 ? 3 : pct >= 85 ? 2 : pct >= 70 ? 1 : 0;
-      var extra = 0, nuevoFinal = false;
+      var extra = 0, nuevoFinal = false, antes = ganadas().map(function (q) { return q.x; });
       if (cfg.modo === 'nivel') {
         if (pasa) {
           var prev = P.niv[cfg.kata], primera = !(prev && prev.best >= 70);
@@ -544,9 +698,9 @@
       } else if (cfg.modo === 'jefe') {
         if (pasa) { nuevoFinal = !(P.final && P.final.done); extra = nuevoFinal ? 300 : 20; P.final = { done: true, best: Math.max(pct, P.final ? P.final.best : 0), fecha: new Date().toISOString() }; }
         else P.final = Object.assign({ done: false }, P.final, { best: Math.max(pct, P.final ? P.final.best || 0 : 0) });
-      } else if (cfg.modo === 'entrena' || cfg.modo === 'practica') { extra = Math.round(est.ok * 2); }
+      } else if (cfg.modo === 'entrena') { extra = est.ok * (2 + cfg.dif); var se = P.entreno[cfg.dif] = P.entreno[cfg.dif] || { n: 0, ok: 0 }; se.n += Q.length; se.ok += est.ok; }
       ganarXP(est.xp + extra); save();
-      var r1 = rango();
+      var r1 = rango(), nuevas = ganadas().filter(function (q) { return antes.indexOf(q.x) < 0; });
       function mostrar() {
         limpiar();
         var card = h('div', { class: 'panel hero-res' }, [
@@ -556,6 +710,7 @@
           h('p', {}, [est.ok + ' de ' + Q.length + ' correctas · mejor racha ' + est.mejor + ' · +' + (est.xp + extra) + ' XP']),
           (!pasa && umbral) ? h('p', { class: 'muted' }, ['Necesitas ' + umbral + '%. Repasa y vuelve a intentarlo: cada intento te enseña algo.']) : null
         ]);
+        if (nuevas.length) card.appendChild(botin(nuevas));
         var row = h('div', { class: 'row center' });
         row.appendChild(h('button', { class: 'btn ghost', onclick: cfg.volver }, ['Volver']));
         row.appendChild(h('button', { class: 'btn', onclick: function () { if (cfg.modo === 'nivel') nivelJugar(cfg.idx); else if (cfg.modo === 'jefe') pruebaMaestro(); else jugarItems(cfg.otra ? cfg.otra() : items, cfg); } }, ['Otra ronda']));
@@ -569,6 +724,20 @@
       else mostrar();
     }
     pinta();
+  }
+  /* piezas recién ganadas: se equipan con un toque */
+  function botin(nuevas) {
+    var caja = h('div', { class: 'armeria' });
+    function pinta() {
+      caja.innerHTML = '';
+      nuevas.forEach(function (q) {
+        var con = {}, on = equipado(q.c) === q.x.id; con[q.c.id] = q.x.id; if (q.c.id !== 'arma') con.arma = 'ninguna';
+        caja.appendChild(h('button', { class: 'pieza' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () { P.avatar[q.c.id] = q.x.id; save(); SFX.click(); pinta(); } }, [
+          h('span', { class: 'pz-fig', 'aria-hidden': 'true', html: avatarHTML({ con: con, aura: false }).replace(/viewBox="[^"]*"/, 'viewBox="' + q.c.vb + '"') }), h('b', {}, [q.x.n]), h('small', {}, [on ? 'Equipado' : 'Tocar para equipar'])]));
+      });
+    }
+    pinta();
+    return h('div', { class: 'botin' }, [h('b', {}, [nuevas.length > 1 ? '¡Ganaste piezas nuevas para tu Armería!' : '¡Ganaste una pieza nueva para tu Armería!']), caja]);
   }
   function toast(t) { var d = h('div', { class: 'toast' }, [t]); document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2800); }
 
@@ -624,18 +793,26 @@
   }
 
   /* ---------- Avatar ---------- */
-  function irAvatar(primeraVez) {
+  var tabAv = 'aspecto';
+  function irAvatar(primeraVez, tab) {
+    tabAv = tab || tabAv;
     limpiar();
     app.appendChild(barra('Mi avatar', primeraVez ? inicio : inicio));
     var prev = h('div', { class: 'av-prev' });
+    /* al elegir algo no se vuelve arriba: el avatar queda siempre a la vista */
+    function otraVez() { var y = window.scrollY, k = [].indexOf.call(app.querySelectorAll('button'), document.activeElement); irAvatar(primeraVez); window.scrollTo(0, y); var b = app.querySelectorAll('button')[k]; if (b) b.focus({ preventScroll: true }); }
     function repinta() { prev.innerHTML = avatarHTML(); }
     repinta();
     var panel = h('div', { class: 'panel av-edit' });
     function fila(titulo, nodos) { panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, [titulo]), h('div', { class: 'swatches' }, nodos)])); }
-    function sw(color, activo, fn, title) { var b = h('button', { class: 'sw' + (activo ? ' on' : ''), style: 'background:' + color, title: title || '', onclick: function () { fn(); SFX.click(); irAvatar(primeraVez); } }); return b; }
-    function opcion(txt, activo, fn) { return h('button', { class: 'chip' + (activo ? ' on' : ''), 'aria-pressed': activo ? 'true' : 'false', onclick: function () { fn(); save(); SFX.click(); irAvatar(primeraVez); } }, [txt]); }
+    function sw(color, activo, fn, title) { var b = h('button', { class: 'sw' + (activo ? ' on' : ''), style: 'background:' + color, title: title || '', onclick: function () { fn(); SFX.click(); otraVez(); } }); return b; }
+    function opcion(txt, activo, fn) { return h('button', { class: 'chip' + (activo ? ' on' : ''), 'aria-pressed': activo ? 'true' : 'false', onclick: function () { fn(); save(); SFX.click(); otraVez(); } }, [txt]); }
+    panel.appendChild(h('div', { class: 'tabs' }, [['aspecto', 'Aspecto'], ['escudo', 'Escudo']].concat(ARMERIA.map(function (c) { return [c.id, c.tab]; })).map(function (q) {
+      return h('button', { class: 'chip' + (tabAv === q[0] ? ' on' : ''), 'aria-pressed': tabAv === q[0] ? 'true' : 'false', onclick: function () { tabAv = q[0]; SFX.click(); otraVez(); } }, [q[1]]);
+    })));
+    if (tabAv === 'aspecto') {
     panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, ['Personaje']), h('div', { class: 'chips' }, [
-      opcion('Guerrero', !ella(), function () { P.avatar.mujer = false; }), opcion('Guerrera', ella(), function () { P.avatar.mujer = true; })
+      opcion('Guerrero', !ella(), function () { ponerFigura(false); }), opcion('Guerrera', ella(), function () { ponerFigura(true); })
     ])]));
     fila('Piel', AVATAR.PIEL.map(function (c, i) { return sw(c, P.avatar.piel === i, function () { P.avatar.piel = i; save(); }); }));
     fila('Túnica', AVATAR.TUNICA.map(function (k, i) { return sw(k.c, P.avatar.tunica === i, function () { P.avatar.tunica = i; save(); }, k.n); }));
@@ -643,16 +820,31 @@
     panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, ['Peinado']), h('div', { class: 'chips' }, ella()
       ? AVATAR.PEINADOS_ELLA.map(function (q) { return opcion(q.n, (P.avatar.peinado || 'trenza') === q.id, function () { P.avatar.peinado = q.id; }); })
       : [['Corto', false], ['Largo', true]].map(function (q) { return opcion(q[0], !!P.avatar.largo === q[1], function () { P.avatar.largo = q[1]; }); }))]));
-    var accs = AVATAR.ACCS.map(function (a) {
-      var lib = accDesbloqueado(a);
-      return h('button', { class: 'chip' + (P.avatar.acc === a.id ? ' on' : ''), disabled: lib ? false : 'disabled', onclick: function () { P.avatar.acc = a.id; save(); SFX.click(); irAvatar(primeraVez); } }, ['' + a.n + (lib ? '' : ' (' + a.xp + ' XP)')]);
-    });
-    panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, ['Accesorio']), h('div', { class: 'chips' }, accs)]));
-    var espLib = nivelesSuperados(P) >= 17;
-    panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, ['Espada']), h('div', { class: 'chips' }, [
-      h('button', { class: 'chip' + (P.avatar.espada ? ' on' : ''), disabled: espLib ? false : 'disabled', onclick: function () { P.avatar.espada = !P.avatar.espada; save(); irAvatar(primeraVez); } }, ['' + (P.avatar.espada ? 'Guardar espada' : 'Llevar espada') + (espLib ? '' : ' (supera 17 niveles)')])
-    ])]));
-    panel.appendChild(h('p', { class: 'muted small' }, ['Tu armadura crece con cada escudo: coraza con el amarillo, hombreras con el naranja, bordes de oro con el verde y capa con el azul. El aura dorada es solo para los Guerreros del Pensamiento.']));
+    } else if (tabAv === 'escudo') {
+    /* escudo: colores listos, o fondo y borde por separado */
+    var av = P.avatar, deRango = !av.escFondo && !av.escBorde, metal = function (c) { return 'linear-gradient(135deg,' + c[0] + ',' + c[1] + ')'; };
+    function paleta(n, on, f, b, fn) { var q = opcion('', on, fn); q.classList.add('pal'); q.appendChild(h('i', { style: 'background:' + f + ';border-color:' + b, 'aria-hidden': 'true' })); q.appendChild(document.createTextNode(n)); return q; }
+    panel.appendChild(h('div', { class: 'av-row' }, [h('span', { class: 'av-lab' }, ['Escudo']), h('div', { class: 'chips' }, [
+      paleta('De mi rango', deRango, rango().color, '#aab5cb', function () { av.escFondo = av.escBorde = null; })
+    ].concat(AVATAR.ESC_PALETAS.map(function (q) {
+      var f = AVATAR.ESC_FONDO.filter(function (x) { return x.id === q.f; })[0], b = AVATAR.ESC_BORDE.filter(function (x) { return x.id === q.b; })[0];
+      return paleta(q.n, av.escFondo === q.f && av.escBorde === q.b, f.c, b.c[0], function () { av.escFondo = q.f; av.escBorde = q.b; });
+    })))]));
+    fila('Fondo del escudo', AVATAR.ESC_FONDO.map(function (k) { return sw(k.c, av.escFondo === k.id, function () { av.escFondo = k.id; save(); }, k.n); }));
+    fila('Borde del escudo', AVATAR.ESC_BORDE.map(function (k) { return sw(metal(k.c), av.escBorde === k.id, function () { av.escBorde = k.id; save(); }, k.n); }));
+    } else {
+      var cat = ARMERIA.filter(function (c) { return c.id === tabAv; })[0], eq = equipado(cat);
+      panel.appendChild(h('p', { class: 'muted small' }, ['Has ganado ' + ganadas().length + ' de ' + piezas().length + ' piezas de la Armería. Cada nivel que superas te acerca a la siguiente.']));
+      panel.appendChild(h('div', { class: 'armeria' }, cat.lista.map(function (x) {
+        var lib = ganada(x), con = {}; con[cat.id] = x.id;
+        if (cat.id !== 'arma') con.arma = 'ninguna';
+        return h('button', { class: 'pieza' + (eq === x.id ? ' on' : '') + (lib ? '' : ' cerrada'), disabled: lib ? false : 'disabled', 'aria-pressed': eq === x.id ? 'true' : 'false', onclick: function () { P.avatar[cat.id] = x.id; save(); SFX.click(); otraVez(); } }, [
+          h('span', { class: 'pz-fig', 'aria-hidden': 'true', html: avatarHTML({ con: con, aura: false }).replace(/viewBox="[^"]*"/, 'viewBox="' + cat.vb + '"') }),
+          h('b', {}, [x.n]), h('small', {}, [lib ? (eq === x.id ? 'Equipado' : 'Disponible') : '🔒 ' + comoGanar(x)])
+        ]);
+      })));
+      if (cat.id === 'armadura') panel.appendChild(h('p', { class: 'muted small' }, ['«De mi rango» crece con cada escudo: coraza con el amarillo, hombreras con el naranja, bordes de oro con el verde y capa con el azul.']));
+    }
     panel.appendChild(h('button', { class: 'btn', onclick: inicio }, [primeraVez ? 'Entrar' : 'Listo']));
     app.appendChild(h('div', { class: 'av-layout' }, [prev, panel]));
   }
