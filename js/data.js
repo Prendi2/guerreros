@@ -85,15 +85,15 @@ window.NIVELES = [
     {
       id: 'preguntas',
       titulo: 'Desafío 1 · El arte de preguntar',
-      intro: '<ul><li><strong>Superficial:</strong> se responde con un dato o con información existente.</li><li><strong>Semiprofunda:</strong> pide explicar o comparar. Suele ser anecdótica, de ficción o irrelevante para orientar mi vida.</li><li><strong>Profunda:</strong> abre un problema: obliga a dar razones y a pensar de nuevo. No necesariamente hay una sola respuesta correcta.</li></ul>',
+      intro: '<ul><li><strong>Superficial:</strong> se responde con un dato o con información existente.</li><li><strong>Semiprofunda:</strong> pide explicar o comparar. Suele ser anecdótica, de ficción o irrelevante para orientar mi vida.</li><li><strong>Profunda o filosófica:</strong> abre un problema: obliga a dar razones y a pensar de nuevo. No necesariamente hay una sola respuesta correcta.</li></ul>',
       items: [
-        { t: 'opt', q: '«¿Cuántos huesos tiene el cuerpo humano?»', opts: ['Superficial', 'Semiprofunda', 'Profunda'], ok: 0, pista: '¿Basta un dato?', why: 'Se responde con un número: superficial.' },
-        { t: 'opt', q: '«¿De qué color es el pelo de un gorila?»', opts: ['Superficial', 'Semiprofunda', 'Profunda'], ok: 0, pista: '¿Basta un dato?', why: 'Se responde con un dato: superficial.' },
-        { t: 'opt', q: '«¿Podríamos enseñarle a hablar a un cangrejo?»', opts: ['Superficial', 'Semiprofunda', 'Profunda'], ok: 1, pista: '¿Me ayuda a decidir cómo vivir?', why: 'Entretiene y pide explicar, pero no ayuda a orientar mi vida: semiprofunda.' },
-        { t: 'opt', q: '«¿Para qué existe el ser humano?»', opts: ['Superficial', 'Semiprofunda', 'Profunda'], ok: 2, pista: '¿Basta un dato o una anécdota para responder?', why: 'Abre un problema y obliga a dar razones: profunda.' },
-        { t: 'opt', q: '«¿Sigue siendo la misma persona alguien que olvidó toda su vida?»', opts: ['Superficial', 'Semiprofunda', 'Profunda'], ok: 2, pista: 'Te hace dudar de lo que creías.', why: 'Obliga a pensar qué es ser persona: profunda.' },
-        { t: 'opt', q: '«¿Qué harías si fueras invisible por un día?»', opts: ['Superficial', 'Semiprofunda', 'Profunda'], ok: 1, pista: 'Hace imaginar. ¿Obliga a pensar de nuevo?', why: 'Es de ficción: hace imaginar y conversar, pero no obliga a buscar razones sobre cómo vivir.' },
-        { t: 'open', q: 'Esta pregunta es superficial: «¿Cuántos años vive un ser humano?». Reescríbela como una pregunta PROFUNDA sobre el ser humano y explica por qué ahora es profunda.',
+        { t: 'opt', q: '«¿Cuántos huesos tiene el cuerpo humano?»', opts: ['Superficial', 'Semiprofunda', 'Profunda o filosófica'], ok: 0, pista: '¿Basta un dato?', why: 'Se responde con un número: superficial.' },
+        { t: 'opt', q: '«¿De qué color es el pelo de un gorila?»', opts: ['Superficial', 'Semiprofunda', 'Profunda o filosófica'], ok: 0, pista: '¿Basta un dato?', why: 'Se responde con un dato: superficial.' },
+        { t: 'opt', q: '«¿Podríamos enseñarle a hablar a un cangrejo?»', opts: ['Superficial', 'Semiprofunda', 'Profunda o filosófica'], ok: 1, pista: '¿Me ayuda a decidir cómo vivir?', why: 'Entretiene y pide explicar, pero no ayuda a orientar mi vida: semiprofunda.' },
+        { t: 'opt', q: '«¿Para qué existe el ser humano?»', opts: ['Superficial', 'Semiprofunda', 'Profunda o filosófica'], ok: 2, pista: '¿Basta un dato o una anécdota para responder?', why: 'Abre un problema y obliga a dar razones: profunda o filosófica.' },
+        { t: 'opt', q: '«¿Sigue siendo la misma persona alguien que olvidó toda su vida?»', opts: ['Superficial', 'Semiprofunda', 'Profunda o filosófica'], ok: 2, pista: 'Te hace dudar de lo que creías.', why: 'Obliga a pensar qué es ser persona: profunda o filosófica.' },
+        { t: 'opt', q: '«¿Qué harías si fueras invisible por un día?»', opts: ['Superficial', 'Semiprofunda', 'Profunda o filosófica'], ok: 1, pista: 'Hace imaginar. ¿Obliga a pensar de nuevo?', why: 'Es de ficción: hace imaginar y conversar, pero no obliga a buscar razones sobre cómo vivir.' },
+        { t: 'open', q: 'Esta pregunta es superficial: «¿Cuántos años vive un ser humano?». Reescríbela como una pregunta PROFUNDA O FILOSÓFICA sobre el ser humano y explica por qué ahora es profunda o filosófica.',
           criterios: ['La pregunta nueva ya no se responde con un dato', 'Trata del ser, la vida o el fin del ser humano', 'Explica por qué abre un problema (varias respuestas posibles)'] }
       ]
     }

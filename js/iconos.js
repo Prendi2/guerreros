@@ -45,3 +45,14 @@ window.LUGAR = (function () {
   };
   return function (n) { return '<svg viewBox="0 -36 156 160" aria-hidden="true">' + DEFS + D[n]() + '</svg>'; };
 })();
+
+/* Miniaturas redondas del mapa: los interactivos de Estudio */
+window.MINI = (function () {
+  function m(id, a, b, d) { return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="mi-' + id + '" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient><clipPath id="mc-' + id + '"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#mc-' + id + ')"><rect width="100" height="100" fill="url(#mi-' + id + ')"/>' + d + '</g></svg>'; }
+  function flor(x, y, k, st) { var c = ''; for (var i = 0; i < 6; i++) c += '<circle cx="' + (Math.cos(i * 1.047) * 6.5).toFixed(1) + '" cy="' + (Math.sin(i * 1.047) * 6.5).toFixed(1) + '" r="5"/>'; return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')" ' + st + '>' + c + '</g>'; }
+  return {
+    humano: m('hu', '#2a3f73', '#0c1430', '<g stroke="#ffd447" stroke-width="2" opacity=".75"><path d="M50 3v5M28 10l4 5M72 10l-4 5M20 27h6M80 27h-6"/></g><path d="M41 44C27 46 23 55 21 70l-4 30h66l-4-30C77 55 73 46 59 44z" fill="#d9cdb8" stroke="#1a1020" stroke-width="2"/><path d="M50 12c10 0 14 8 13 17-1 8-6 15-13 15s-12-7-13-15c-1-9 3-17 13-17z" fill="#ffd447" stroke="#1a1020" stroke-width="2"/><path d="M50 70C36 61 40 52 46 53q3 1 4 4 1-3 4-4c6-1 10 8-4 17z" fill="#5b8dff" stroke="#1a1020" stroke-width="1.500"/><path d="M50 95c-9-4-11-13-5-19 1 5 4 5 6 3 6 5 6 12-1 16z" fill="#4fbf6b" stroke="#1a1020" stroke-width="1.500"/>'),
+    jardin: m('ja', '#8ec6e8', '#dff0d2', '<path d="M0 74q30-10 55-3t45-3v32H0z" fill="#4f9a4a"/><path d="M30 86V58M30 74q-10-2-12-9 10 0 12 9z" stroke="#1f4d24" stroke-width="3" fill="#2f7d38"/>' + flor(30, 50, 1.15, 'fill="#d92f45" stroke="#4c0f18" stroke-width="1"') + '<circle cx="30" cy="50" r="4" fill="#ffd447"/><circle cx="44" cy="37" r="2.500" fill="#fff"/><circle cx="50" cy="31" r="3.500" fill="#fff"/><path d="M56 40c-9-3-8-14 0-15 1-9 13-12 18-5 9-3 17 4 14 11 5 7-3 14-10 11-6 5-17 4-22-2z" fill="#fff" stroke="#2a4a6e" stroke-width="2"/>' + flor(72, 30, .75, 'fill="none" stroke="#1d4fa8" stroke-width="1.800" stroke-dasharray="3 1.500"')),
+    vida: m('vi', '#ffd98a', '#8a5a6a', '<path d="M0 0h34L50 24 34 100H0z" fill="#2c6ea5" opacity=".6"/><path d="M100 0H66L50 24 66 100h34z" fill="#b53325" opacity=".6"/><path d="M4 92L34 44l7 6 9-22 9 22 7-6 30 48v8H4z" fill="#5a4a52" stroke="#1a1020" stroke-width="2"/><path d="M50 28l9 22-5-2-4 7-4-6-5 1z" fill="#fff"/><path d="M50 28V8" stroke="#1a1020" stroke-width="2.500"/><path d="M51 8q9-4 18 1l-4 5 4 6q-9-4-18 0z" fill="#ffc936" stroke="#1a1020" stroke-width="1.500"/>')
+  };
+})();

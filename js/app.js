@@ -253,11 +253,13 @@
      Coordenadas en % del mapa: [x, y]; hay un trazado ancho y otro para celular. */
   var MAPA_ANCHO = {
     ruta: [[6, 87], [17, 90], [28, 82], [34, 64], [45, 53], [57, 58], [67, 68], [76, 64], [80, 56], [82, 47.5]],
-    lugares: { estudio: [15, 62], entrenar: [40, 27], taller: [60, 27], juego: [84, 27], avatar: [90, 70], reporte: [51, 83] }
+    lugares: { estudio: [15, 62], entrenar: [40, 27], taller: [60, 27], juego: [84, 27], avatar: [90, 70], reporte: [51, 83] },
+    explora: { u1: [33, 91], u2: [67, 80], u3: [70.5, 51] }
   };
   var MAPA_MOVIL = {
-    ruta: [[12, 95], [38, 97], [50, 88], [50, 74], [50, 60], [44, 50], [55, 45], [50, 39.5]],
-    lugares: { juego: [50, 27], estudio: [23, 46], entrenar: [77, 49], taller: [23, 64], avatar: [77, 67], reporte: [23, 82] }
+    ruta: [[12, 96], [38, 97.5], [50, 91], [50, 76], [50, 60], [46, 48], [53, 40], [50, 34]],
+    lugares: { juego: [50, 23], estudio: [23, 38], entrenar: [77, 40.5], taller: [23, 63.5], avatar: [77, 67], reporte: [77, 91] },
+    explora: { u1: [24, 81], u2: [77, 79], u3: [77, 53.5] }
   };
   function esMovil() { return window.innerWidth < 760; }
   /* Reparte n puntos a igual distancia sobre una curva suave que pasa por los puntos dados */
@@ -309,6 +311,14 @@
     lugar('juego', 'Juego', actual >= 0 ? 'Conquista el nivel ' + (actual + 1) : (fin ? 'Reino conquistado' : (sup >= total ? 'Prueba del Maestro' : 'La campaña')), juego, 'principal');
     lugar('avatar', 'Mi avatar', 'La Armería', function () { irAvatar(); });
     lugar('reporte', 'Mi reporte', 'El Mensajero', reporte);
+
+    // lo interactivo de Estudio, a la vista
+    [['u1', 'jardin', 'Particular y universal', 'universal'], ['u2', 'humano', 'El ser humano', 'humano'], ['u3', 'vida', 'La vida buena', 'vida']].forEach(function (x) {
+      var c = G0.explora[x[0]], u = UNIDADES.filter(function (q) { return q.id === x[0]; })[0]; if (!unidadAbierta(u)) return;
+      reino.appendChild(h('button', { class: 'mini', style: 'left:' + c[0] + '%;top:' + c[1] + '%', onclick: function () { SFX.click(); estTab = x[3]; estudio(); window.scrollTo(0, 0); } }, [
+        h('span', { class: 'mi-dib', html: MINI[x[1]] }), h('span', { class: 'mi-cartel' }, [h('b', {}, ['Entrena Unidad ' + x[0].slice(1)]), h('small', {}, [x[2]])])
+      ]));
+    });
 
     // avatar en su nivel
     if (actual >= 0) {

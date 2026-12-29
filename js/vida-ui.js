@@ -38,7 +38,9 @@ window.VidaBuena = (function () {
     var v = vir(vid), av = C.av(), t = 8, zo = -1, anim = 0; av.vb = av.vb || {};
     var vistos = av.vb[vid] = av.vb[vid] || {};
     z.appendChild(C.h('p', { class: 'hu-guia' }, ['Elige una virtud y mueve a tu guerrero por la montaña. En la cumbre está la virtud; a cada lado, un vicio.']));
-    var ch = tabs(V.virtudes.map(function (q) { var s = av.vb[q.id] || {}; return [q.id, (s[0] && s[2] && s[4] ? '✔ ' : '') + q.n]; }), vid, function (i) { vid = i; esc = 0; pinta(); }, 'Virtud'); ch.classList.add('vb-virs');
+    var ch = tabs(V.virtudes.map(function (q) { var s = av.vb[q.id] || {}; return [q.id, q.n]; }), vid, function (i) { vid = i; esc = 0; pinta(); }, 'Virtud'); ch.classList.add('vb-virs');
+    function puntos(i) { var q = V.virtudes[i], s = av.vb[q.id] || {}, b = ch.children[i], n = [0, 2, 4].filter(function (k) { return s[k]; }).length; if (b.children[0]) b.removeChild(b.children[0]); b.title = n === 3 ? 'Ya viste los tres pasos' : 'Has visto ' + n + ' de 3: los dos vicios y la virtud'; b.appendChild(C.h('span', { class: 'vb-p', 'aria-hidden': 'true' }, [0, 2, 4].map(function (k) { return C.h('i', { style: '--c:' + COL[k], class: s[k] ? 'on' : '' }); }))); }
+    V.virtudes.forEach(function (q, i) { puntos(i); });
     var cab = C.h('div', { class: 'vb-cab' }, [C.h('p', {}, [C.h('b', {}, [v.n + ': ']), v.d]), C.h('p', { class: 'muted small' }, ['Ordena ' + v.ord + '.'])]);
     var yo = C.h('div', { class: 'vb-yo', 'aria-hidden': 'true', html: '' }), cara0 = '', caja = C.h('div', { class: 'vb-caja', html: monte(v) }); caja.appendChild(yo);
     var ran = C.h('input', { type: 'range', min: '0', max: '100', step: '1', value: '8', class: 'vb-ran', 'aria-label': 'Dial de ' + v.def[0] + ' a ' + v.exc[0] });
@@ -59,7 +61,7 @@ window.VidaBuena = (function () {
         C.h('p', { class: 'vb-acto' }, [E[1][k]]),
         C.h('p', { class: 'muted' }, [k === 2 ? E[2] : k === 0 || k === 4 ? ex[1] + ' Una vez es una caída; repetido, se vuelve vicio.' : 'Todavía no es un vicio, pero si lo repito me va llevando hacia allá.'])]));
       if (antes >= 0 && k === 2) C.SFX.ok();
-      if (!vistos[k]) { vistos[k] = 1; C.save(); if (vistos[0] && vistos[2] && vistos[4] && (k === 0 || k === 2 || k === 4)) ch.children[V.virtudes.indexOf(v)].textContent = '✔ ' + v.n; }
+      if (!vistos[k]) { vistos[k] = 1; C.save(); puntos(V.virtudes.indexOf(v)); }
     }
     function ir(n) {
       cancelAnimationFrame(anim); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return pon(n);
@@ -80,7 +82,7 @@ window.VidaBuena = (function () {
     z.appendChild(C.h('p', { class: 'hu-sit' }, [M.q])); var c = C.h('div'), fin = C.h('div'); z.appendChild(c); z.appendChild(fin);
     (function una() {
       c.innerHTML = ''; var P = M.c[quien], fb = C.h('div', { 'aria-live': 'polite' }), fila = C.h('div', { class: 'vb-pasos', role: 'group', 'aria-label': M.q });
-      c.appendChild(tabs(M.c.map(function (q, i) { return [i, (hechos[i] ? '✔ ' : '') + q[0]]; }), quien, function (i) { quien = i; una(); }, 'Quién'));
+      c.appendChild(tabs(M.c.map(function (q, i) { return [i, q[0] + (hechos[i] ? ' · listo' : '')]; }), quien, function (i) { quien = i; una(); }, 'Quién'));
       M.p.forEach(function (p, i) { fila.appendChild(C.h('button', { class: 'vb-paso' + (hechos[quien] && P[1].indexOf(i) >= 0 ? ' si' : ''), onclick: function () {
         var bien = P[1].indexOf(i) >= 0; [].forEach.call(fila.children, function (b, j) { b.classList.toggle('mal', !bien && j === i); if (bien) b.classList.toggle('si', P[1].indexOf(j) >= 0); });
         fb.innerHTML = '';
@@ -89,7 +91,7 @@ window.VidaBuena = (function () {
       } }, [p])); });
       c.appendChild(fila); c.appendChild(fb); if (hechos[quien]) razon();
       function razon() { fb.innerHTML = ''; fb.appendChild(C.h('p', { class: 'hu-fb' }, [P[2]])); }
-      function chipsOk() { c.firstChild.children[quien].textContent = '✔ ' + P[0]; }
+      function chipsOk() { c.firstChild.children[quien].textContent = P[0] + ' · listo'; }
     })();
     function cierre() {
       if (fin.firstChild || !M.c.every(function (q, i) { return hechos[i]; })) return;

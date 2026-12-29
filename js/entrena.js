@@ -2,14 +2,14 @@
    Por tema: [Aprendiz, Soldado, Samurai]; cada una: [pregunta, correcta, otras..., explicación] o [pregunta, true/false, explicación] */
 window.ENTRENA = {
   preguntas: [
-    [["«¿A qué hora empieza el recreo?» es una pregunta…","superficial","semiprofunda","profunda","Se responde con un dato."],
+    [["«¿A qué hora empieza el recreo?» es una pregunta…","superficial","semiprofunda","profunda o filosófica","Se responde con un dato."],
      ["Una pregunta que se responde con un dato exacto es superficial.",true,"Eso es justamente lo que la hace superficial."],
      ["La filosofía suele comenzar con…","el asombro","el aburrimiento","una fórmula","Nos admiramos ante algo y queremos entenderlo."]],
-    [["«¿Qué harías si apareciera un alien?» es…","semiprofunda: hace conversar, pero no orienta mi vida","profunda: nadie sabe con certeza la respuesta","superficial: se responde con un dato exacto","Entretiene y hace imaginar, pero no obliga a buscar razones sobre cómo vivir."],
-     ["¿Cuál de estas preguntas es profunda?","¿Es mejor ser querido o ser bueno?","¿Cuántas personas viven en Chile?","¿Cómo se hace el pan?","Obliga a dar razones y a revisar lo que creemos."],
-     ["¿Cuál transforma mejor en profunda la pregunta «¿Cuántos amigos tienes?»","¿Qué hace que alguien sea un amigo de verdad?","¿Cuántos amigos tenías el año pasado?","¿Dónde viven tus amigos?","Pasa de pedir un número a preguntar por lo que es la amistad."]],
-    [["Alguien dice: «Como la pregunta es profunda, todas las respuestas valen lo mismo». ¿Dónde está el error?","Que haya que pensar no impide que unas respuestas estén mejor fundadas","Las preguntas profundas no tienen ninguna respuesta","Solo los expertos pueden responderlas","Profunda no significa «da lo mismo»: hay que dar razones."],
-     ["«¿Cuántos granos de arena hay en el mundo?» es muy difícil. ¿Es profunda?","No: aunque sea difícil, pide un dato","Sí: nadie puede contestarla","Sí: hace falta mucho tiempo","Difícil y profunda no son lo mismo."],
+    [["«¿Qué harías si apareciera un alien?» es…","semiprofunda: hace conversar, pero no orienta mi vida","profunda o filosófica: nadie sabe con certeza la respuesta","superficial: se responde con un dato exacto","Entretiene y hace imaginar, pero no obliga a buscar razones sobre cómo vivir."],
+     ["¿Cuál de estas preguntas es profunda o filosófica?","¿Es mejor ser querido o ser bueno?","¿Cuántas personas viven en Chile?","¿Cómo se hace el pan?","Obliga a dar razones y a revisar lo que creemos."],
+     ["¿Cuál transforma mejor en profunda o filosófica la pregunta «¿Cuántos amigos tienes?»","¿Qué hace que alguien sea un amigo de verdad?","¿Cuántos amigos tenías el año pasado?","¿Dónde viven tus amigos?","Pasa de pedir un número a preguntar por lo que es la amistad."]],
+    [["Alguien dice: «Como la pregunta es profunda o filosófica, todas las respuestas valen lo mismo». ¿Dónde está el error?","Que haya que pensar no impide que unas respuestas estén mejor fundadas","Las preguntas profundas o filosóficas no tienen ninguna respuesta","Solo los expertos pueden responderlas","Profunda o filosófica no significa «da lo mismo»: hay que dar razones."],
+     ["«¿Cuántos granos de arena hay en el mundo?» es muy difícil. ¿Es profunda o filosófica?","No: aunque sea difícil, pide un dato","Sí: nadie puede contestarla","Sí: hace falta mucho tiempo","Que sea difícil no la hace profunda o filosófica."],
      ["«¿Qué es el ser humano?» es la pregunta central de…","la antropología filosófica","la estadística","la gramática","Es la parte de la filosofía que pregunta qué y quién es el ser humano."]]],
   ser: [
     [["¿Cuál de estos existe, pero no vive?","Una silla","Una hormiga","Un rosal","La silla es real, pero no se mueve a sí misma."],
