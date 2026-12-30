@@ -919,11 +919,45 @@
     KATAS[kid].items.forEach(function (it, i) { if (it.t === 'opt') { m++; if (ks) s += itemPts(ks, i); } });
     return { pts: s, max: m };
   }
+  /* Inicio del taller: videos y pregunta sin puntaje */
+  function videoCaja(v) {
+    if (!v.drive) return h('p', { class: 'muted' }, ['Falta agregar el video «' + v.titulo + '».']);
+    var base = 'https://drive.google.com/file/d/' + v.drive;
+    return h('figure', { class: 'video-caja' + (v.vertical ? ' vertical' : '') }, [
+      h('iframe', { src: base + '/preview', title: v.titulo, allow: 'autoplay; fullscreen', allowfullscreen: 'allowfullscreen' }),
+      h('figcaption', { class: 'small' }, ['¿No se ve? ', h('a', { href: base + '/view', target: '_blank', rel: 'noopener' }, ['Abrir el video en otra pestaña'])])
+    ]);
+  }
+  function faltaEntrada(t, ts) {
+    return !!t.entrada && ts.cur === 0 && !(ts.entrada && ts.entrada.ok) && !ts.katas[t.katas[0]].done && ts.katas[t.katas[0]].attempt === 1;
+  }
+  function tallerEntrada(id) {
+    var t = TALLERES[id], ts = P.talleres[id], e = t.entrada, r = ts.entrada = ts.entrada || { txt: '', ok: false };
+    var ta = h('textarea', { rows: 6, id: 'resp-entrada', placeholder: 'Escribe aquí tu respuesta…' }), err = h('p', { class: 'error' });
+    ta.value = r.txt;
+    ta.addEventListener('input', function () { r.txt = ta.value; save(); });
+    app.appendChild(h('div', { class: 'panel' }, [
+      h('h2', {}, [e.titulo]),
+      h('div', { class: 'entrada-taller' }, [
+        h('div', { class: 'videos' }, e.videos.map(videoCaja)),
+        h('div', {}, [
+          h('p', {}, [e.videos.length > 1 ? 'Mira los videos y luego responde.' : 'Mira el video y luego responde.']),
+          h('label', { class: 'q', 'for': 'resp-entrada' }, [e.pregunta]), ta,
+          h('p', { class: 'muted small' }, ['Esta respuesta no tiene puntaje. Tu profesor la leerá en tu reporte.']), err,
+          h('div', { class: 'row' }, [h('button', { class: 'btn', onclick: function () {
+            if (ta.value.trim().length < 30) { err.textContent = 'Escribe al menos una frase completa, con un ejemplo.'; ta.focus(); return; }
+            r.txt = ta.value; r.ok = true; SFX.ok(); save(); tallerRender(id);
+          } }, ['Ir al primer desafío →'])])
+        ])
+      ])
+    ]));
+  }
   function tallerRender(id) {
     enTaller = true; limpiar(); enTaller = false; Musica.callar(true);
     var t = TALLERES[id], ts = P.talleres[id];
     if (ts.cur >= t.katas.length) return tallerFin(id);
     app.appendChild(barra(t.titulo, tallerMenu));
+    if (faltaEntrada(t, ts)) return tallerEntrada(id);
     var dots = h('div', { class: 'dots' }, t.katas.map(function (kid, i) { return h('span', { class: 'dot' + (ts.katas[kid].done ? ' done' : '') + (i === ts.cur ? ' cur' : '') }, [String(i + 1)]); }));
     app.appendChild(dots);
     var kid = t.katas[ts.cur], k = KATAS[kid], ks = ts.katas[kid];
@@ -1023,6 +1057,7 @@
     Object.keys(P.talleres).forEach(function (id) {
       var t = TALLERES[id], ts = P.talleres[id];
       var obj = { titulo: t.titulo, inicio: ts.ini, fin: ts.fin, katas: [] };
+      if (t.entrada && ts.entrada) obj.entrada = { q: t.entrada.pregunta, texto: ts.entrada.txt || '' };
       t.katas.forEach(function (kid) {
         var ks = ts.katas[kid], k = KATAS[kid], r = kataAuto(kid, ks);
         var o = { id: kid, titulo: k.titulo, auto: r.pts, autoMax: r.max, items: [], abiertas: [] };

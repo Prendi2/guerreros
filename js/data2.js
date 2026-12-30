@@ -196,10 +196,18 @@
       lema: 'Casos, virtud y vida buena.',
       katas: ['felicidad', 'virtud', 'responsabilidad', 'espejismos', 'justicia', 'amistad'] }
   ];
-  /* Talleres con nota (usan los katas de data.js) */
+  /* Talleres con nota (usan los katas de data.js).
+     entrada (opcional, sin puntaje): videos y una pregunta antes del primer desafío.
+     Los videos van en Drive (YouTube puede poner publicidad): { drive: 'ID del archivo' }; vertical: true si es más alto que ancho.
+     Los archivos deben estar compartidos como «Cualquier persona con el enlace: Lector». */
   window.TALLERES = {
     n0: { id: 'n0', titulo: 'Taller 1 · Preguntas y grados de vida', unidad: 'u1', katas: ['preguntas', 'grados'] },
-    n1: { id: 'n1', titulo: 'Taller 2 · Boecio y la persona', unidad: 'u1', katas: ['boecio', 'casos'] },
+    n1: { id: 'n1', titulo: 'Taller 2 · Boecio y la persona', unidad: 'u1', katas: ['boecio', 'casos'],
+      entrada: {
+        titulo: 'Para empezar · Koko, la gorila',
+        videos: [{ drive: '1QnYBu3EAC2GMkHNQAV5hIWDWdheuGENz', titulo: 'Koko, la gorila', vertical: true }],
+        pregunta: '¿En qué se diferencia este gorila del ser humano? Da un ejemplo.'
+      } },
     n2: { id: 'n2', titulo: 'Taller 3 · Cuerpo, mapa, sentidos y afectos', unidad: 'u2', katas: ['cuerpoalma', 'mapa', 'sentidos', 'concupiscible_t'] }
   };
   /* Escudos por niveles superados (el negro exige la prueba final del maestro). */

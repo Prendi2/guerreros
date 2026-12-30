@@ -203,6 +203,7 @@
     var r = alumnoSel ? reportes[alumnoSel] : null;
     if (r) {
       var t = r.talleres[tallerSel];
+      if (t.entrada) panel.appendChild(h('div', { class: 'resp-box' }, [h('h3', {}, ['Para empezar · sin puntaje']), h('p', {}, [t.entrada.q]), h('div', { class: 'resp' }, [t.entrada.texto || '(sin respuesta)'])]));
       t.katas.forEach(function (k) {
         k.abiertas.forEach(function (a) {
           var key = ck(r, tallerSel, k.id, a.n), c = corr[key] || {};
